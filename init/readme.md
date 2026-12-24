@@ -38,3 +38,31 @@ La liste affiche tous les événements, triés par date puis par heure. Elle est
 vide tant qu'aucun événement n'a été ajouté à la table.
 
 PDOException: SQLSTATE[HY000] [1045] Access denied for user 'invitation'@'localhost' (using password: YES)
+
+# Stockage des recettes
+
+L'application stocke les recettes dans `/var/www/recette/public/src/data`.
+Ce chemin est calculé à partir de `public/src/storage.php` et suit donc le
+projet s'il est déplacé. Le dossier doit être accessible en écriture à
+`www-data`. Il contient les recettes et ne doit pas être supprimé lors d'un
+déploiement.
+
+Pour corriger une installation existante sans effacer les données :
+
+```sh
+sudo install -d -o www-data -g recette -m 0750 /var/www/recette/public/src/data
+sudo chown -R www-data:recette /var/www/recette/public/src/data
+sudo find /var/www/recette/public/src/data -type d -exec chmod 0750 {} +
+sudo find /var/www/recette/public/src/data -type f -exec chmod 0640 {} +
+```
+
+Le fichier Apache de ce dépôt interdit l'accès HTTP direct à ce dossier.
+Pour appliquer sa nouvelle configuration à une installation existante :
+
+```sh
+sudo install -o root -g root -m 0644 init/recette.partitions.ovh-le-ssl.conf /etc/apache2/sites-available/recette.partitions.ovh-le-ssl.conf
+sudo apache2ctl configtest && sudo systemctl reload apache2
+```
+
+Si l'erreur persiste, consulter
+`/var/log/apache2/recette.partitions.ovh-error.log` pour connaître sa cause.
