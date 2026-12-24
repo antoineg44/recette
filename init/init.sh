@@ -96,6 +96,13 @@ find "$SITE_DIR" -type d -exec chmod 2750 {} +
 # Fichiers : lecture propriétaire et groupe
 find "$SITE_DIR" -type f -exec chmod 0640 {} +
 
+# Les recettes doivent être modifiables par PHP, sans modifier le code du site.
+DATA_DIR="$SITE_DIR/public/src/data"
+install -d -o www-data -g "$SITE_GROUP" -m 0750 "$DATA_DIR"
+chown -R "www-data:$SITE_GROUP" "$DATA_DIR"
+find "$DATA_DIR" -type d -exec chmod 0750 {} +
+find "$DATA_DIR" -type f -exec chmod 0640 {} +
+
 # Les scripts du dépôt qui doivent être exécutables :
 # rétablir leurs permissions après l'initialisation si nécessaire.
 chmod 0750 "$INIT_DIR/init.sh"
