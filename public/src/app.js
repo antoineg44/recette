@@ -78,3 +78,146 @@ document.querySelectorAll('[data-timer]').forEach((button) => {
 		update();
 	});
 });
+
+const listSources = [...document.querySelectorAll('[data-list-source]')];
+if (listSources.length) {
+	const editors = listSources.map((source) => {
+		const entries = JSON.parse(source.dataset.entries);
+		const name = source.name;
+		const isInstructions = name === 'instructions';
+		const label = source.previousElementSibling;
+		const group = document.createElement('fieldset');
+		group.className = 'list-editor';
+		const legend = document.createElement('legend');
+		legend.textContent = label.textContent;
+		const list = document.createElement('ul');
+		list.className = 'list-editor-items';
+		const add = document.createElement('button');
+		add.type = 'button';
+		add.className = 'secondary list-editor-add';
+		add.textContent = '＋ Ajouter';
+		group.append(legend, list, add);
+
+		function updateRows() {
+			const rows = [...list.children];
+			rows.forEach((row, index) => {
+				const number = index + 1;
+				const field = row.querySelector('[data-list-field]');
+				field.setAttribute('aria-label', `${isInstructions ? 'Étape' : name === 'ingredients' ? 'Ingrédient' : 'Ustensile'} ${number}`);
+				if (isInstructions) row.querySelector('.step-number').textContent = `${number}.`;
+				row.querySelector('[data-list-action="up"]').disabled = index === 0;
+				row.querySelector('[data-list-action="down"]').disabled = index === rows.length - 1;
+			});
+		}
+
+		function addRow(entry = { value: '', origin: '' }, before = null) {
+			const row = document.createElement('li');
+			row.className = 'list-editor-row';
+			if (isInstructions) {
+				const number = document.createElement('span');
+				number.className = 'step-number';
+				number.setAttribute('aria-hidden', 'true');
+				row.append(number);
+			}
+			const field = document.createElement(isInstructions || /[\r\n]/.test(entry.value) ? 'textarea' : 'input');
+			if (field.tagName === 'TEXTAREA') field.rows = isInstructions ? 3 : 1;
+			else field.type = 'text';
+			field.name = `${name}_items[]`;
+			field.dataset.listField = '';
+			field.value = entry.value;
+			const origin = document.createElement('input');
+			origin.type = 'hidden';
+			origin.name = `${name}_origins[]`;
+			origin.value = entry.origin;
+			const controls = document.createElement('div');
+			controls.className = 'list-editor-controls';
+			for (const [action, text, title] of [
+				['up', '↑', 'Monter'],
+				['down', '↓', 'Descendre'],
+				['insert', '＋', 'Insérer au-dessus'],
+				['delete', '×', 'Supprimer'],
+			]) {
+				const button = document.createElement('button');
+				button.type = 'button';
+				button.className = 'secondary';
+				button.dataset.listAction = action;
+				button.textContent = text;
+				button.title = title;
+				button.setAttribute('aria-label', title);
+				controls.append(button);
+			}
+			row.append(field, origin, controls);
+			list.insertBefore(row, before);
+			updateRows();
+			return field;
+		}
+
+		list.addEventListener('click', (event) => {
+			const button = event.target.closest('[data-list-action]');
+			if (!button) return;
+			const row = button.closest('li');
+			switch (button.dataset.listAction) {
+			case 'up':
+				if (row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
+				updateRows();
+				button.focus();
+				break;
+			case 'down':
+				if (row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
+				updateRows();
+				button.focus();
+				break;
+			case 'insert':
+				addRow(undefined, row).focus();
+				break;
+			case 'delete': {
+				const next = row.nextElementSibling || row.previousElementSibling;
+				row.remove();
+				updateRows();
+				(next ? next.querySelector('[data-list-field]') : add).focus();
+				break;
+			}
+			}
+		});
+		add.addEventListener('click', () => addRow().focus());
+		list.addEventListener('keydown', (event) => {
+			if (!event.target.matches('[data-list-field]') || event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.repeat || event.isComposing) return;
+			event.preventDefault();
+			const next = event.target.closest('li').nextElementSibling;
+			(next ? next.querySelector('[data-list-field]') : addRow()).focus();
+		});
+		list.addEventListener('paste', (event) => {
+			if (!event.target.matches('[data-list-field]') || !event.clipboardData) return;
+			const pasted = event.clipboardData.getData('text/plain').split(/\r\n|\r|\n/).filter((line) => line.trim() !== '');
+			if (pasted.length < 2) return;
+			event.preventDefault();
+			let prefix = pasted[0];
+			for (const line of pasted.slice(1)) {
+				while (!line.startsWith(prefix)) prefix = prefix.slice(0, -1);
+			}
+			const punctuation = prefix.match(/^[\s\p{P}\p{S}]*/u)[0].length;
+			const values = pasted.map((line) => line.slice(punctuation).trim().replace(/\s+/g, ' '));
+			const row = event.target.closest('li');
+			const before = row.nextElementSibling;
+			if (event.target.value.trim() === '') event.target.value = values.shift();
+			let last = event.target;
+			for (const value of values) last = addRow({ value, origin: '' }, before);
+			last.focus();
+		});
+		for (const entry of entries) addRow(entry);
+		if (!entries.length) addRow();
+		return { source, label, group };
+	});
+
+	const marker = document.createElement('input');
+	marker.type = 'hidden';
+	marker.name = 'list_fields_present';
+	marker.value = '1';
+	listSources[0].form.prepend(marker);
+	for (const { source, label, group } of editors) {
+		source.after(group);
+		source.disabled = true;
+		source.hidden = true;
+		label.hidden = true;
+	}
+}
