@@ -103,7 +103,6 @@ if (!$autorise) {
             gap: 20px;
             padding: 2px 6%;
             background: linear-gradient(135deg, #1e2b2b 0%, #183f31 50%, #587e71 100%);
-            border-bottom: 1px solid #e5e7eb;
         }
 
         header strong {
@@ -121,7 +120,6 @@ if (!$autorise) {
             flex: 1 0 160px;
             min-height: 160px;
             width: 100%;
-            margin: 5px 0;
         }
 
         .carte {
@@ -133,7 +131,6 @@ if (!$autorise) {
             overflow: auto;
             padding: 0;
             background: white;
-            border-radius: 16px;
             box-shadow: 0 8px 30px rgba(20, 35, 65, .05);
         }
 
@@ -143,7 +140,6 @@ if (!$autorise) {
             min-height: 0;
             width: 100%;
             border: 0;
-            border-radius: 12px;
             background: #f3f5f9;
         }
 
@@ -209,7 +205,7 @@ if (!$autorise) {
 <body>
 
 <header>
-    <strong>recettes</strong>
+    <strong>Mes recettes</strong>
 
     <?php if ($autorise): ?>
 

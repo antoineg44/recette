@@ -12,8 +12,16 @@
 	--primary: #0069a6;
 }
 @media (prefers-color-scheme: dark) {
-	:root { --background: #181818; --sidebar: #242424; --text: #ddd; --muted: #aaa; --border: #555; --primary: #006da8; }
+	:root {
+		--background: #ffffff;
+		--sidebar: #f5f5f5;
+		--text: #222222;
+		--muted: #666666;
+		--border: #dddddd;
+		--primary: #0077b6;
+	}
 }
+
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--background); color: var(--text); }
 a { color: inherit; }
