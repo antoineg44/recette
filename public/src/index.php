@@ -3,9 +3,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 declare(strict_types=1);
 
+// Temporaire :
+ini_set('display_errors', '1');
+ini_set('display_startup_errors', '1');
+ini_set('log_errors', '1');
+error_reporting(E_ALL);
+
 require __DIR__ . '/storage.php';
 require __DIR__ . '/access.php';
-require __DIR__ . '/import.php';
+//require __DIR__ . '/import.php';
 
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'path' => '/', 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off']);
 session_start();
@@ -258,7 +264,7 @@ try {
 	if (http_response_code() < 400) {
 		http_response_code(500);
 		error_log((string)$exception);
-		$error = 'Une erreur est survenue. Vérifiez les journaux du serveur.';
+		$error = $exception->getMessage();
 	} else {
 		$error = $exception->getMessage();
 	}
