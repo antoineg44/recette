@@ -348,3 +348,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // d'une recette contenant déjà des informations incorrectes.
     validateNutrition();
 });
+
+document.querySelectorAll('.show-tags').forEach(button => {
+    button.addEventListener('click', () => {
+        const hiddenTags = button.previousElementSibling;
+        const expanded = button.getAttribute('aria-expanded') === 'true';
+
+        hiddenTags.hidden = expanded;
+        button.setAttribute('aria-expanded', String(!expanded));
+
+        button.textContent = expanded
+            ? `Afficher la suite (${hiddenTags.querySelectorAll('a').length})`
+            : 'Réduire les tags';
+    });
+});

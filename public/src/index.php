@@ -361,9 +361,34 @@ try {
 	<?php if ($error !== ''): ?><p class="error" role="alert"><?= h($error) ?></p><?php endif; ?>
 	<?php if ($view === 'list'): ?>
 		<header class="page-header"><h1><?= $uncategorized ? 'Sans catégorie' : ($category === '' ? 'Toutes les recettes' : h($category)) ?></h1></header>
-		<?php if ($keywords !== []): ?><div class="tags">
-			<?php foreach ($keywords as $tag => $count): ?><a href="?keyword=<?= rawurlencode((string)$tag) ?>"><?= h((string)$tag) ?> <small>(<?= $count ?>)</small></a><?php endforeach; ?>
-		</div><?php endif; ?>
+		<?php if ($keywords !== []): ?>
+    <?php
+        $visibleTags = 5;
+        $hiddenTags = array_slice($keywords, $visibleTags, null, true);
+    ?>
+    <div class="tags">
+        <?php foreach (array_slice($keywords, 0, $visibleTags, true) as $tag => $count): ?>
+            <a href="?keyword=<?= rawurlencode((string)$tag) ?>">
+                <?= h((string)$tag) ?> <small>(<?= $count ?>)</small>
+            </a>
+        <?php endforeach; ?>
+
+        <?php if ($hiddenTags !== []): ?>
+            <span class="hidden-tags" hidden>
+                <?php foreach ($hiddenTags as $tag => $count): ?>
+                    <a href="?keyword=<?= rawurlencode((string)$tag) ?>">
+                        <?= h((string)$tag) ?> <small>(<?= $count ?>)</small>
+                    </a>
+                <?php endforeach; ?>
+            </span>
+
+            <button type="button" class="show-tags" aria-expanded="false">
+                Afficher la suite (<?= count($hiddenTags) ?>)
+            </button>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
+
 		<form class="filters" method="get">
 			<?php if ($category !== ''): ?><input type="hidden" name="category" value="<?= h($category) ?>"><?php endif; ?>
 			<?php if ($uncategorized): ?><input type="hidden" name="uncategorized" value="1"><?php endif; ?>
