@@ -32,6 +32,10 @@ sudo install -o root -g www-data -m 0640 init/database.example.php /etc/invitati
 sudo editor /etc/invitation/database.php
 ```
 
+```sql
+GRANT SELECT, UPDATE, INSERT, DELETE ON recette.commentaires TO 'recette'@'localhost';
+```
+
 PHP doit disposer de l'extension PDO MySQL. Le serveur web doit pouvoir lire
 la configuration ; ne pas déposer de mot de passe dans le dépôt Git.
 La liste affiche tous les événements, triés par date puis par heure. Elle est

@@ -274,3 +274,10 @@ echo "Utilisateur de déploiement : $DEPLOY_USER"
 echo
 echo "Socket de déploiement : $DEPLOY_SOCKET"
 echo "État du service : systemctl status $SOCKET_UNIT"
+
+
+# database
+sudo mysql < "$INIT_DIR/database.sql"
+sudo install -d -o root -g www-data -m 0750 /etc/recette
+sudo install -o root -g www-data -m 0640 "$INIT_DIR/init_database.php" /etc/recette/database.php
+sudo editor /etc/recette/database.php
