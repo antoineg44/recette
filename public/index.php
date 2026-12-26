@@ -194,10 +194,6 @@ if (!$autorise) {
             header {
                 padding: 16px 5%;
             }
-
-            .carte {
-                padding: 24px;
-            }
         }
     </style>
 </head>
