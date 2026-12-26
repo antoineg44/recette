@@ -119,65 +119,154 @@ try {
 		$id = field($_POST, 'id');
 		if ($action === 'add_comment') {
 
-			$recetteId = field($_POST, 'id');
-			$commentaire = trim(field($_POST, 'commentaire'));
+			if (in_array($action, ['add_comment', 'edit_comment', 'delete_comment'], true)) {
 
-			$utilisateurId = (int) ($_SESSION['utilisateur_id'] ?? 0);
+				$recetteId = field($_POST, 'id');
+				$utilisateurId = (int) ($_SESSION['utilisateur_id'] ?? 0);
 
-			$utilisateurIdentifiant = (string) (
-				$_SESSION['utilisateur_identifiant'] ?? ''
-			);
+				if ($utilisateurId <= 0) {
+					http_response_code(403);
+					throw new RuntimeException('Vous devez être connecté.');
+				}
 
-			if ($utilisateurId <= 0) {
-				http_response_code(403);
-				throw new RuntimeException('Vous devez être connecté.');
+				// Vérifier que la recette existe.
+				$recetteExiste = withRecipes(
+					false,
+					fn(array $items): bool => findRecipe($items, $recetteId) !== null
+				);
+
+				if (!$recetteExiste) {
+					http_response_code(404);
+					throw new RuntimeException('Cette recette n’existe plus.');
+				}
+
+				$pdo = databaseConnexion();
+
+				// Ajouter un commentaire.
+				if ($action === 'add_comment') {
+
+					$commentaire = trim(field($_POST, 'commentaire'));
+
+					if ($commentaire === '') {
+						throw new RuntimeException('Le commentaire ne peut pas être vide.');
+					}
+
+					if (mb_strlen($commentaire, 'UTF-8') > 5000) {
+						throw new RuntimeException('Le commentaire est trop long (5000 caractères maximum).');
+					}
+
+					$utilisateurIdentifiant = (string) (
+						$_SESSION['utilisateur_identifiant'] ?? ''
+					);
+
+					$statement = $pdo->prepare("
+            INSERT INTO commentaires (
+                recette_id,
+                utilisateur_id,
+                utilisateur_identifiant,
+                commentaire
+            ) VALUES (
+                :recette_id,
+                :utilisateur_id,
+                :utilisateur_identifiant,
+                :commentaire
+            )
+        ");
+
+					$statement->execute([
+						':recette_id' => $recetteId,
+						':utilisateur_id' => $utilisateurId,
+						':utilisateur_identifiant' => $utilisateurIdentifiant,
+						':commentaire' => $commentaire
+					]);
+
+					$_SESSION['recipe_notice'] = 'Commentaire ajouté.';
+				}
+
+				// Modifier un commentaire.
+				elseif ($action === 'edit_comment') {
+
+					$commentId = filter_var(
+						$_POST['comment_id'] ?? null,
+						FILTER_VALIDATE_INT
+					);
+
+					$commentaire = trim(field($_POST, 'commentaire'));
+
+					if ($commentId === false || $commentId === null || $commentId <= 0) {
+						throw new RuntimeException('Commentaire invalide.');
+					}
+
+					if ($commentaire === '') {
+						throw new RuntimeException('Le commentaire ne peut pas être vide.');
+					}
+
+					if (mb_strlen($commentaire, 'UTF-8') > 5000) {
+						throw new RuntimeException('Le commentaire est trop long (5000 caractères maximum).');
+					}
+
+					$statement = $pdo->prepare("
+            UPDATE commentaires
+            SET commentaire = :commentaire
+            WHERE id = :id
+              AND recette_id = :recette_id
+              AND utilisateur_id = :utilisateur_id
+        ");
+
+					$statement->execute([
+						':commentaire' => $commentaire,
+						':id' => $commentId,
+						':recette_id' => $recetteId,
+						':utilisateur_id' => $utilisateurId
+					]);
+
+					if ($statement->rowCount() !== 1) {
+						http_response_code(403);
+						throw new RuntimeException(
+							'Impossible de modifier ce commentaire : vous n’en êtes pas l’auteur ou il n’existe plus.'
+						);
+					}
+
+					$_SESSION['recipe_notice'] = 'Commentaire modifié.';
+				}
+
+				// Supprimer un commentaire.
+				elseif ($action === 'delete_comment') {
+
+					$commentId = filter_var(
+						$_POST['comment_id'] ?? null,
+						FILTER_VALIDATE_INT
+					);
+
+					if ($commentId === false || $commentId === null || $commentId <= 0) {
+						throw new RuntimeException('Commentaire invalide.');
+					}
+
+					$statement = $pdo->prepare("
+            DELETE FROM commentaires
+            WHERE id = :id
+              AND recette_id = :recette_id
+              AND utilisateur_id = :utilisateur_id
+        ");
+
+					$statement->execute([
+						':id' => $commentId,
+						':recette_id' => $recetteId,
+						':utilisateur_id' => $utilisateurId
+					]);
+
+					if ($statement->rowCount() !== 1) {
+						http_response_code(403);
+						throw new RuntimeException(
+							'Impossible de supprimer ce commentaire : vous n’en êtes pas l’auteur ou il n’existe plus.'
+						);
+					}
+
+					$_SESSION['recipe_notice'] = 'Commentaire supprimé.';
+				}
+
+				go(recipeUrl($recetteId));
 			}
-
-			if ($commentaire === '') {
-				throw new RuntimeException('Le commentaire ne peut pas être vide.');
-			}
-
-			if (mb_strlen($commentaire, 'UTF-8') > 5000) {
-				throw new RuntimeException('Le commentaire est trop long (5000 caractères maximum).');
-			}
-
-			// Vérifier que la recette existe.
-			$recetteExiste = withRecipes(
-				false,
-				fn(array $items): bool => findRecipe($items, $recetteId) !== null
-			);
-
-			if (!$recetteExiste) {
-				http_response_code(404);
-				throw new RuntimeException('Cette recette n’existe plus.');
-			}
-
-			// Enregistrer le commentaire.
-			$pdo = databaseConnexion();
-			$statement = $pdo->prepare("
-        INSERT INTO commentaires (
-            recette_id,
-            utilisateur_id,
-            utilisateur_identifiant,
-            commentaire
-        ) VALUES (
-            :recette_id,
-            :utilisateur_id,
-            :utilisateur_identifiant,
-            :commentaire
-        )
-    ");
-
-			$statement->execute([
-				':recette_id' => $recetteId,
-				':utilisateur_id' => $utilisateurId,
-				':utilisateur_identifiant' => $utilisateurIdentifiant,
-				':commentaire' => $commentaire
-			]);
-
-			$_SESSION['recipe_notice'] = 'Commentaire ajouté.';
-
-			go(recipeUrl($recetteId));
 		} elseif ($action === 'import') {
 			$view = 'edit';
 			try {
@@ -649,89 +738,167 @@ try {
 				</div>
 				<?php if (!$public): ?>
 
-<section class="comments-section">
+					<section class="comments-section">
 
-    <h2>Commentaires (<?= count($comments) ?>)</h2>
+						<h2>Commentaires (<?= count($comments) ?>)</h2>
 
-    <form method="post" class="comment-form">
+						<div class="comments-list">
 
-        <input
-            type="hidden"
-            name="csrf"
-            value="<?= h($_SESSION['recipe_csrf']) ?>"
-        >
+							<?php if ($comments === []): ?>
 
-        <input
-            type="hidden"
-            name="action"
-            value="add_comment"
-        >
+								<p>Aucun commentaire pour le moment.</p>
 
-        <input
-            type="hidden"
-            name="id"
-            value="<?= h($recipe['id']) ?>"
-        >
+							<?php else: ?>
 
-        <label for="commentaire">
-            Ajouter un commentaire
-        </label>
+								<?php foreach ($comments as $comment): ?>
 
-        <textarea
-            id="commentaire"
-            name="commentaire"
-            rows="4"
-            maxlength="5000"
-            required
-            placeholder="Écrire un commentaire..."
-        ></textarea>
+									<article class="comment">
 
-        <button type="submit">
-            Publier le commentaire
-        </button>
+										<div class="comment-header">
 
-    </form>
+											<strong>
+												<?= h($comment['utilisateur_identifiant']) ?>
+											</strong>
 
-    <div class="comments-list">
+											<time datetime="<?= h($comment['date_creation']) ?>">
+												<?= h(date(
+													'd/m/Y à H:i',
+													strtotime($comment['date_creation'])
+												)) ?>
+											</time>
 
-        <?php if ($comments === []): ?>
+										</div>
 
-            <p>Aucun commentaire pour le moment.</p>
+										<p class="comment-text">
+											<?= nl2br(h($comment['commentaire'])) ?>
+										</p>
 
-        <?php else: ?>
+										<?php if (
+											(int) $comment['utilisateur_id'] ===
+											(int) ($_SESSION['utilisateur_id'] ?? 0)
+										): ?>
 
-            <?php foreach ($comments as $comment): ?>
+											<div class="comment-actions">
 
-                <article class="comment">
+												<details>
+													<summary>Modifier</summary>
 
-                    <div class="comment-header">
+													<form method="post" class="edit-comment-form">
 
-                        <strong>
-                            <?= h($comment['utilisateur_identifiant']) ?>
-                        </strong>
+														<input
+															type="hidden"
+															name="csrf"
+															value="<?= h($_SESSION['recipe_csrf']) ?>">
 
-                        <time datetime="<?= h($comment['date_creation']) ?>">
-                            <?= h(date(
-                                'd/m/Y à H:i',
-                                strtotime($comment['date_creation'])
-                            )) ?>
-                        </time>
+														<input
+															type="hidden"
+															name="action"
+															value="edit_comment">
 
-                    </div>
+														<input
+															type="hidden"
+															name="id"
+															value="<?= h($recipe['id']) ?>">
 
-                    <p class="comment-text"><?= h($comment['commentaire']) ?></p>
+														<input
+															type="hidden"
+															name="comment_id"
+															value="<?= (int) $comment['id'] ?>">
 
-                </article>
+														<textarea
+															name="commentaire"
+															rows="4"
+															maxlength="5000"
+															required><?= h($comment['commentaire']) ?></textarea>
 
-            <?php endforeach; ?>
+														<button type="submit">
+															Enregistrer les modifications
+														</button>
 
-        <?php endif; ?>
+													</form>
 
-    </div>
+												</details>
 
-</section>
+												<form method="post"
+													onsubmit="return confirm('Voulez-vous vraiment supprimer ce commentaire ?');">
 
-<?php endif; ?>
+													<input
+														type="hidden"
+														name="csrf"
+														value="<?= h($_SESSION['recipe_csrf']) ?>">
+
+													<input
+														type="hidden"
+														name="action"
+														value="delete_comment">
+
+													<input
+														type="hidden"
+														name="id"
+														value="<?= h($recipe['id']) ?>">
+
+													<input
+														type="hidden"
+														name="comment_id"
+														value="<?= (int) $comment['id'] ?>">
+
+													<button type="submit" class="danger">
+														Supprimer
+													</button>
+
+												</form>
+
+											</div>
+
+										<?php endif; ?>
+
+									</article>
+
+								<?php endforeach; ?>
+
+
+							<?php endif; ?>
+
+						</div>
+						
+						<form method="post" class="comment-form">
+
+							<input
+								type="hidden"
+								name="csrf"
+								value="<?= h($_SESSION['recipe_csrf']) ?>">
+
+							<input
+								type="hidden"
+								name="action"
+								value="add_comment">
+
+							<input
+								type="hidden"
+								name="id"
+								value="<?= h($recipe['id']) ?>">
+
+							<label for="commentaire">
+								Ajouter un commentaire
+							</label>
+
+							<textarea
+								id="commentaire"
+								name="commentaire"
+								rows="4"
+								maxlength="5000"
+								required
+								placeholder="Écrire un commentaire..."></textarea>
+
+							<button type="submit">
+								Publier le commentaire
+							</button>
+
+						</form>
+
+					</section>
+
+				<?php endif; ?>
 
 			<?php elseif ($view === 'delete'): ?>
 				<h1>Supprimer la recette</h1>

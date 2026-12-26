@@ -33,7 +33,11 @@ sudo editor /etc/invitation/database.php
 ```
 
 ```sql
-GRANT SELECT, UPDATE, INSERT, DELETE ON recette.commentaires TO 'recette'@'localhost';
+
+CREATE USER 'recette'@'localhost'
+IDENTIFIED BY 'MotDePasseSolide';
+
+GRANT SELECT, UPDATE, INSERT, DELETE ON recette.* TO 'recette'@'localhost';
 ```
 
 PHP doit disposer de l'extension PDO MySQL. Le serveur web doit pouvoir lire
