@@ -102,7 +102,7 @@ if (!$autorise) {
             align-items: center;
             gap: 20px;
             padding: 2px 6%;
-            background: linear-gradient(135deg, #d6c6a2 0%, #b69a62 50%, #8a641c 100%);
+            background: linear-gradient(135deg, #865e12 0%, #5f4716 50%, #cd930f 100%)
         }
 
         header strong {
