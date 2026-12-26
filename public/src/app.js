@@ -277,3 +277,74 @@ document.querySelectorAll('.zoomable-image').forEach(image => {
         }
     });
 });
+
+document.addEventListener('DOMContentLoaded', () => {
+    const nutrition = document.querySelector('[data-nutrition]');
+
+    if (!nutrition) return;
+
+    const form = nutrition.closest('form');
+    const submitButton = form.querySelector('button[type="submit"]');
+    const errorElement = document.querySelector('[data-nutrition-error]');
+
+    function validateNutrition() {
+        const lines = nutrition.value.split(/\r?\n/);
+
+        const invalidLines = lines
+            .map((line, index) => ({
+                line: line.trim(),
+                number: index + 1
+            }))
+            .filter(item => {
+                if (item.line === '') return false;
+
+                const separator = item.line.indexOf(':');
+
+                if (separator <= 0) return true;
+
+                const name = item.line.substring(0, separator).trim();
+                const value = item.line.substring(separator + 1).trim();
+
+                return name === '' || value === '';
+            });
+
+        if (invalidLines.length > 0) {
+            errorElement.textContent =
+                'Format incorrect aux lignes : ' +
+                invalidLines.map(item => item.number).join(', ') +
+                '. Utilisez le format « nom : valeur ».';
+
+            nutrition.setCustomValidity('Informations nutritionnelles invalides.');
+
+            submitButton.disabled = true;
+            submitButton.title = 'Corrigez les informations nutritionnelles avant de continuer.';
+
+            nutrition.classList.add('invalid');
+
+            return false;
+        }
+
+        errorElement.textContent = '';
+        nutrition.setCustomValidity('');
+
+        submitButton.disabled = false;
+        submitButton.title = '';
+
+        nutrition.classList.remove('invalid');
+
+        return true;
+    }
+
+    nutrition.addEventListener('input', validateNutrition);
+
+    form.addEventListener('submit', event => {
+        if (!validateNutrition()) {
+            event.preventDefault();
+            nutrition.focus();
+        }
+    });
+
+    // Vérification initiale, notamment lors de la modification
+    // d'une recette contenant déjà des informations incorrectes.
+    validateNutrition();
+});

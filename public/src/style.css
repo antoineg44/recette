@@ -154,6 +154,46 @@ li { margin-bottom: 8px; }
     font-size: 36px;
     cursor: pointer;
 }
+.nutrition-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.nutrition-help {
+    padding: 12px 16px;
+    background: #f0f7f1;
+    border: 1px solid #c8dfcc;
+    border-radius: 8px;
+    font-size: 0.9rem;
+}
+
+.nutrition-help ul {
+    margin: 6px 0 12px;
+    padding-left: 22px;
+}
+
+.nutrition-help code {
+    background: #e0eee2;
+    padding: 2px 5px;
+    border-radius: 4px;
+}
+
+.nutrition-error {
+    color: #c62828;
+    font-weight: 600;
+    margin: 5px 0 0;
+}
+
+.nutrition-editor textarea.invalid {
+    border: 2px solid #c62828;
+    background: #fff5f5;
+}
+
+.editor button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
 
 /* Accessibilité */
 @media (max-width: 600px) {

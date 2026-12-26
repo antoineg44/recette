@@ -406,7 +406,34 @@ try {
 				<label>Portions <input type="number" name="servings" min="1" max="10000" value="<?= h(value($recipe, 'servings')) ?>"></label>
 			</div>
 			<datalist id="category-options"><?php foreach ($categories as $name => $count): if ($name !== ''): ?><option value="<?= h((string)$name) ?>"><?php endif; endforeach; ?></datalist>
-			<label>Informations nutritionnelles <textarea name="nutrition" rows="3" placeholder="Une information par ligne, au format nom : valeur"><?= h(value($recipe, 'nutrition')) ?></textarea></label>
+<div class="nutrition-editor">
+    <label for="nutrition">Informations nutritionnelles</label>
+
+    <div class="nutrition-help">
+        <strong>Format obligatoire :</strong>
+        <ul>
+            <li>Une information par ligne.</li>
+            <li>Chaque ligne doit respecter le format : <code>nom : valeur</code>.</li>
+            <li>Le nom et la valeur sont obligatoires.</li>
+        </ul>
+        <p>Exemples corrects :</p>
+        <ul>
+            <li>Calories : 250 kcal</li>
+            <li>Protéines : 12 g</li>
+            <li>Lipides : 8 g</li>
+            <li>Glucides : 35 g</li>
+        </ul>
+        <p class="nutrition-error" data-nutrition-error role="alert"></p>
+    </div>
+
+    <textarea
+        id="nutrition"
+        name="nutrition"
+        rows="5"
+        placeholder="Calories : 250 kcal&#10;Protéines : 12 g"
+        data-nutrition
+    ><?= h(value($recipe, 'nutrition')) ?></textarea>
+</div>
 			<?php foreach (['tools' => ['Ustensiles', 'Un ustensile par ligne'], 'ingredients' => ['Ingrédients', 'Un ingrédient par ligne'], 'instructions' => ['Instructions', 'Une étape par ligne']] as $key => [$label, $placeholder]): ?>
 				<div data-list-editor>
 					<label for="list-<?= $key ?>"><?= $label ?></label>
