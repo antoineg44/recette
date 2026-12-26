@@ -1,3 +1,5 @@
+CREATE DATABASE recette;
+
 CREATE TABLE commentaires (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
 
@@ -19,3 +21,7 @@ CREATE TABLE commentaires (
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;
+
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON recette.*
+TO 'recette'@'localhost';
