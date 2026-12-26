@@ -860,7 +860,7 @@ try {
 							<?php endif; ?>
 
 						</div>
-						
+
 						<form method="post" class="comment-form">
 
 							<input
