@@ -221,3 +221,59 @@ if (listSources.length) {
 		label.hidden = true;
 	}
 }
+// Visionneuse d'images (Lightbox)
+document.querySelectorAll('.zoomable-image').forEach(image => {
+    function openLightbox() {
+        if (document.querySelector('.image-lightbox')) return;
+
+        const lightbox = document.createElement('div');
+        lightbox.className = 'image-lightbox';
+        lightbox.setAttribute('role', 'dialog');
+        lightbox.setAttribute('aria-modal', 'true');
+        lightbox.setAttribute('aria-label', 'Image agrandie');
+
+        const enlargedImage = document.createElement('img');
+        enlargedImage.src = image.src;
+        enlargedImage.alt = image.alt;
+
+        const closeButton = document.createElement('button');
+        closeButton.type = 'button';
+        closeButton.innerHTML = '&times;';
+        closeButton.setAttribute('aria-label', 'Fermer');
+
+        function closeLightbox() {
+            lightbox.remove();
+            document.removeEventListener('keydown', handleKeydown);
+            image.focus();
+        }
+
+        function handleKeydown(event) {
+            if (event.key === 'Escape') {
+                closeLightbox();
+            }
+        }
+
+        closeButton.addEventListener('click', closeLightbox);
+
+        lightbox.addEventListener('click', event => {
+            if (event.target === lightbox) {
+                closeLightbox();
+            }
+        });
+
+        lightbox.append(closeButton, enlargedImage);
+        document.body.appendChild(lightbox);
+
+        document.addEventListener('keydown', handleKeydown);
+        closeButton.focus();
+    }
+
+    image.addEventListener('click', openLightbox);
+
+    image.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openLightbox();
+        }
+    });
+});
