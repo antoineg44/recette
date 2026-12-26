@@ -29,9 +29,14 @@ $recipe = parseImportedRecipe($html, 'https://example.com/recipe');
 check($recipe['name'] === 'Soupe', 'Nom incorrect.');
 check($recipe['ingredients'] === "eau\nsel", 'Ingrédients incorrects.');
 check($recipe['instructions'] === 'Mélanger', 'Instructions incorrectes.');
+check($recipe['ingredients_items'] === ['eau', 'sel'] && $recipe['instructions_items'] === ['Mélanger'], 'Les entrées importées doivent rester séparées.');
 check($recipe['keywords'] === 'chaud, rapide', 'Mots-clés incorrects.');
 check($recipe['prepTime'] === '1:30:00' && $recipe['cookTime'] === '0:00:45', 'Durée incorrecte.');
 check($recipe['servings'] === '4', 'Portions incorrectes.');
+
+$multiline = '<script type="application/ld+json">{"@type":"Recipe","name":"Test","recipeInstructions":[{"@type":"HowToStep","text":"Mélanger\npuis servir"},{"@type":"HowToStep","text":"Dresser"}]}</script>';
+$recipe = parseImportedRecipe($multiline, 'https://example.com/recipe');
+check($recipe['instructions_items'] === ["Mélanger\npuis servir", 'Dresser'], 'Une étape importée multiligne doit rester une seule entrée.');
 
 try {
 	parseImportedRecipe('<html><p>Pas de recette</p></html>', 'https://example.com');
