@@ -342,16 +342,26 @@ try {
 			<a class="<?= $uncategorized ? 'active' : '' ?>" href="?uncategorized=1">☷ &nbsp; Sans catégorie <span><?= $categories[''] ?? 0 ?></span></a>
 			<h2>Catégories</h2>
 			<?php foreach ($categories as $name => $count): $name = (string)$name; if ($name === '') continue; ?>
-				<a class="<?= $category === $name ? 'active' : '' ?>" href="?category=<?= rawurlencode($name) ?>">▰ &nbsp; <?= h((string)$name) ?> <span><?= $count ?></span></a>
-				<details class="rename-category"><summary>Renommer <?= h((string)$name) ?></summary>
-					<form method="post">
-						<input type="hidden" name="csrf" value="<?= h($_SESSION['recipe_csrf']) ?>">
-						<input type="hidden" name="action" value="rename_category">
-						<input type="hidden" name="old_category" value="<?= h((string)$name) ?>">
-						<label>Nouveau nom <input name="new_category" value="<?= h((string)$name) ?>" maxlength="100" required></label>
-						<button type="submit">Renommer</button>
-					</form>
-				</details>
+				<a class="<?= $category === $name ? 'active' : '' ?>" href="?category=<?= rawurlencode($name) ?>">
+    ▰ &nbsp; <?= h((string)$name) ?> <span><?= $count ?></span>
+</a>
+
+<?php if ($category === $name): ?>
+    <details class="rename-category">
+        <summary>Renommer cette catégorie</summary>
+        <form method="post">
+            <input type="hidden" name="csrf" value="<?= h($_SESSION['recipe_csrf']) ?>">
+            <input type="hidden" name="action" value="rename_category">
+            <input type="hidden" name="old_category" value="<?= h((string)$name) ?>">
+            <label>
+                Nouveau nom
+                <input name="new_category" value="<?= h((string)$name) ?>" maxlength="100" required>
+            </label>
+            <button type="submit">Renommer</button>
+        </form>
+    </details>
+<?php endif; ?>
+
 			<?php endforeach; ?>
 		</nav>
 	</aside>
