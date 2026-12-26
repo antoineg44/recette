@@ -35,6 +35,39 @@ function value(array $recipe, string $key): string {
 function lines(string $text): array {
 	return array_values(array_filter(array_map('trim', preg_split('/\R/u', $text) ?: []), fn(string $line): bool => $line !== ''));
 }
+function recipeItems(array $recipe, string $key): array {
+	return $recipe[$key . '_items'] ?? lines(value($recipe, $key));
+}
+function editorEntries(array $recipe, string $key): array {
+	$entries = [];
+	foreach (recipeItems($recipe, $key) as $index => $item) {
+		$origin = $recipe[$key . '_origins'][$index] ?? (value($recipe, 'id') === '' ? '' : (string)$index);
+		$entries[] = ['value' => $item, 'origin' => $origin];
+	}
+	return $entries;
+}
+function formItems(array $source, string $key): array {
+	$items = $source[$key . '_items'] ?? [];
+	$origins = $source[$key . '_origins'] ?? [];
+	if (!is_array($items) || !is_array($origins) || !array_is_list($items) || !array_is_list($origins) || count($items) !== count($origins)) {
+		http_response_code(400);
+		throw new RuntimeException('Liste de recette incomplète. Revenez au formulaire et réessayez.');
+	}
+	$result = [];
+	$references = [];
+	foreach ($items as $index => $item) {
+		if (!is_string($item) || !is_string($origins[$index]) || preg_match('//u', $item) !== 1) {
+			http_response_code(400);
+			throw new RuntimeException('Entrée de recette invalide.');
+		}
+		$item = trim(str_replace(["\r\n", "\r"], "\n", $item));
+		if ($item !== '') {
+			$result[] = $item;
+			$references[] = $origins[$index];
+		}
+	}
+	return [$result, $references];
+}
 function recipeUrl(string $id): string {
 	return '?view=show&id=' . rawurlencode($id);
 }
@@ -91,8 +124,22 @@ try {
 				$recipe[$name] = field($_POST, $name);
 			}
 			$recipe['id'] = $id;
-			if ($recipe['name'] === '' || $recipe['ingredients'] === '' || $recipe['instructions'] === '') {
-				$error = 'Le nom, les ingrédients et les instructions sont obligatoires.';
+			foreach (['tools', 'ingredients', 'instructions'] as $name) {
+				$recipe[$name . '_complex'] = field($_POST, $name . '_complex') === '1';
+				$recipe[$name . '_allow_flatten'] = field($_POST, $name . '_allow_flatten') === '1';
+			}
+			if (field($_POST, 'list_fields_present') === '1') {
+				if (field($_POST, 'editor_complete') !== '1') {
+					http_response_code(400);
+					throw new RuntimeException('Le formulaire est incomplet. Revenez en arrière et augmentez la limite PHP max_input_vars.');
+				}
+				foreach (['tools', 'ingredients', 'instructions'] as $name) {
+					[$recipe[$name . '_items'], $recipe[$name . '_origins']] = formItems($_POST, $name);
+					$recipe[$name] = implode("\n", $recipe[$name . '_items']);
+				}
+			}
+			if ($recipe['name'] === '') {
+				$error = 'Le nom de la recette est obligatoire.';
 			} elseif (strlen($recipe['name']) > 400 || strlen($recipe['category']) > 400 || strlen($recipe['keywords']) > 4000
 				|| strlen($recipe['ingredients']) > 50000 || strlen($recipe['instructions']) > 50000 || strlen($recipe['description']) > 50000
 				|| strlen($recipe['tools']) > 50000 || strlen($recipe['nutrition']) > 50000 || strlen($recipe['url']) > 2048) {
@@ -115,7 +162,7 @@ try {
 					$error = 'L’image ne peut pas être téléchargée (maximum : 3 Mo).';
 				} else {
 					$bytes = file_get_contents($file['tmp_name']);
-					$info = $bytes === false ? false : getimagesizefromstring($bytes);
+					$info = $bytes === false ? false : storageImageInfo($bytes);
 					if ($info === false || !isset($info['mime']) || !in_array($info['mime'], ['image/jpeg', 'image/png', 'image/webp'], true)
 						|| $info[0] > 12000 || $info[1] > 12000 || $info[0] * $info[1] > 40000000) {
 						$error = 'Choisissez une image JPEG, PNG ou WebP valide.';
@@ -125,32 +172,36 @@ try {
 				}
 			}
 			if ($error === '') {
-				$savedId = withRecipes(true, function (array &$recipes) use ($recipe, $id, $image): string {
-					$now = gmdate('c');
-					if ($id === '') {
-						$recipe['id'] = bin2hex(random_bytes(16));
-						$recipe['created'] = $now;
-						$recipe['image'] = $image ?? '';
-						$recipe['share'] = '';
-						$recipe['modified'] = $now;
-						$recipes[] = $recipe;
-					} else {
-						$index = array_search($id, array_column($recipes, 'id'), true);
-						if ($index === false) {
-							http_response_code(404);
-							throw new RuntimeException('Cette recette n’existe plus.');
+				try {
+					$savedId = withRecipes(true, function (array &$recipes) use ($recipe, $id, $image): string {
+						$now = gmdate('c');
+						if ($id === '') {
+							$recipe['id'] = bin2hex(random_bytes(16));
+							$recipe['created'] = $now;
+							$recipe['image'] = $image ?? '';
+							$recipe['share'] = '';
+							$recipe['modified'] = $now;
+							$recipes[] = $recipe;
+						} else {
+							$index = array_search($id, array_column($recipes, 'id'), true);
+							if ($index === false) {
+								http_response_code(404);
+								throw new RuntimeException('Cette recette n’existe plus.');
+							}
+							$previous = $recipes[$index];
+							$recipe['created'] = value($previous, 'created') ?: $now;
+							$recipe['modified'] = $now;
+							$recipe['image'] = isset($_POST['remove_image']) ? '' : ($image ?? value($previous, 'image'));
+							$recipe['share'] = value($previous, 'share');
+							$recipes[$index] = $recipe;
 						}
-						$previous = $recipes[$index];
-						$recipe['created'] = value($previous, 'created') ?: $now;
-						$recipe['modified'] = $now;
-						$recipe['image'] = isset($_POST['remove_image']) ? '' : ($image ?? value($previous, 'image'));
-						$recipe['share'] = value($previous, 'share');
-						$recipes[$index] = $recipe;
-					}
-					return $recipe['id'];
-				});
-				$_SESSION['recipe_notice'] = 'Recette enregistrée.';
-				go(recipeUrl($savedId));
+						return $recipe['id'];
+					});
+					$_SESSION['recipe_notice'] = 'Recette enregistrée.';
+					go(recipeUrl($savedId));
+				} catch (StorageStructureException $exception) {
+					$error = $exception->getMessage();
+				}
 			}
 		} elseif ($action === 'rename_category') {
 			$old = field($_POST, 'old_category');
@@ -355,10 +406,18 @@ try {
 				<label>Portions <input type="number" name="servings" min="1" max="10000" value="<?= h(value($recipe, 'servings')) ?>"></label>
 			</div>
 			<datalist id="category-options"><?php foreach ($categories as $name => $count): if ($name !== ''): ?><option value="<?= h((string)$name) ?>"><?php endif; endforeach; ?></datalist>
-			<label>Informations nutritionnelles <textarea name="nutrition" rows="3" placeholder="Une information par ligne"><?= h(value($recipe, 'nutrition')) ?></textarea></label>
-			<label>Ustensiles <textarea name="tools" rows="3" placeholder="Un ustensile par ligne"><?= h(value($recipe, 'tools')) ?></textarea></label>
-			<label>Ingrédients <textarea name="ingredients" required rows="7" placeholder="Un ingrédient par ligne"><?= h(value($recipe, 'ingredients')) ?></textarea></label>
-			<label>Instructions <textarea name="instructions" required rows="8" placeholder="Une étape par ligne"><?= h(value($recipe, 'instructions')) ?></textarea></label>
+			<label>Informations nutritionnelles <textarea name="nutrition" rows="3" placeholder="Une information par ligne, au format nom : valeur"><?= h(value($recipe, 'nutrition')) ?></textarea></label>
+			<?php foreach (['tools' => ['Ustensiles', 'Un ustensile par ligne'], 'ingredients' => ['Ingrédients', 'Un ingrédient par ligne'], 'instructions' => ['Instructions', 'Une étape par ligne']] as $key => [$label, $placeholder]): ?>
+				<div data-list-editor>
+					<label for="list-<?= $key ?>"><?= $label ?></label>
+					<textarea id="list-<?= $key ?>" name="<?= $key ?>" rows="3" placeholder="<?= h($placeholder) ?>" data-list-source data-entries="<?= h(json_encode(editorEntries($recipe, $key), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) ?>"><?= h(value($recipe, $key)) ?></textarea>
+					<?php if (!empty($recipe[$key . '_complex'])): ?>
+						<input type="hidden" name="<?= $key ?>_complex" value="1">
+						<label class="inline"><input type="checkbox" name="<?= $key ?>_allow_flatten" value="1" <?= !empty($recipe[$key . '_allow_flatten']) ? 'checked' : '' ?>> Autoriser la conversion de cette liste structurée en lignes simples si elle est modifiée (les métadonnées des sections et de leurs entrées seront perdues).</label>
+					<?php endif; ?>
+				</div>
+			<?php endforeach; ?>
+			<input type="hidden" name="editor_complete" value="1">
 			<div class="actions"><button type="submit">Enregistrer</button><a href="<?= h(value($recipe, 'id') !== '' ? recipeUrl(value($recipe, 'id')) : 'index.php') ?>">Annuler</a></div>
 		</form>
 	<?php elseif ($view === 'show'): ?>
@@ -388,10 +447,10 @@ try {
 				<input type="hidden" name="action" value="unshare"><button class="secondary">Révoquer le lien</button><?php endif; ?>
 		</form><?php endif; ?>
 		<div class="recipe-body">
-			<section><h2>Ingrédients</h2><ul><?php foreach (lines($recipe['ingredients']) as $line): ?><li data-ingredient="<?= h($line) ?>"><?= h($line) ?></li><?php endforeach; ?></ul><p class="hint" data-scaling-status role="status"></p></section>
+			<section><h2>Ingrédients</h2><ul><?php foreach (recipeItems($recipe, 'ingredients') as $line): ?><li class="multiline" data-ingredient="<?= h($line) ?>"><?= h($line) ?></li><?php endforeach; ?></ul><p class="hint" data-scaling-status role="status"></p></section>
 			<div>
-				<?php if (value($recipe, 'tools') !== ''): ?><section><h2>Ustensiles</h2><ul><?php foreach (lines(value($recipe, 'tools')) as $line): ?><li><?= h($line) ?></li><?php endforeach; ?></ul></section><?php endif; ?>
-				<section><h2>Instructions</h2><ol><?php foreach (lines($recipe['instructions']) as $line): ?><li><?= h($line) ?></li><?php endforeach; ?></ol></section>
+				<?php if (value($recipe, 'tools') !== ''): ?><section><h2>Ustensiles</h2><ul><?php foreach (recipeItems($recipe, 'tools') as $line): ?><li class="multiline"><?= h($line) ?></li><?php endforeach; ?></ul></section><?php endif; ?>
+				<section><h2>Instructions</h2><ol><?php foreach (recipeItems($recipe, 'instructions') as $line): ?><li class="multiline"><?= h($line) ?></li><?php endforeach; ?></ol></section>
 				<?php if (value($recipe, 'nutrition') !== ''): ?><section><h2>Informations nutritionnelles</h2><p class="multiline"><?= h(value($recipe, 'nutrition')) ?></p></section><?php endif; ?>
 			</div>
 		</div>
