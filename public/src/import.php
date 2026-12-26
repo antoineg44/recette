@@ -171,14 +171,21 @@ function parseImportedRecipe(string $html, string $url): array {
 		}
 		$first = fn(mixed $item): string => is_string($item) || is_int($item) ? (string)$item : (is_array($item) && isset($item[0]) && (is_string($item[0]) || is_int($item[0])) ? (string)$item[0] : '');
 		$tags = $found['keywords'] ?? '';
+		$ingredients = importTextLines($found['recipeIngredient'] ?? []);
+		$instructions = importTextLines($found['recipeInstructions'] ?? []);
+		if (is_string($found['recipeInstructions'] ?? null)) {
+			$instructions = preg_split('/\R/u', $found['recipeInstructions']) ?: [];
+		}
 		return [
 			'name' => $first($found['name'] ?? ''),
 			'description' => $first($found['description'] ?? ''),
 			'url' => $url,
 			'category' => $first($found['recipeCategory'] ?? ''),
 			'keywords' => is_array($tags) ? implode(', ', array_filter($tags, 'is_string')) : (is_string($tags) ? $tags : ''),
-			'ingredients' => implode("\n", importTextLines($found['recipeIngredient'] ?? [])),
-			'instructions' => implode("\n", importTextLines($found['recipeInstructions'] ?? [])),
+			'ingredients' => implode("\n", $ingredients),
+			'instructions' => implode("\n", $instructions),
+			'ingredients_items' => $ingredients,
+			'instructions_items' => $instructions,
 			'prepTime' => importDuration($found['prepTime'] ?? ''),
 			'cookTime' => importDuration($found['cookTime'] ?? ''),
 			'totalTime' => importDuration($found['totalTime'] ?? ''),
