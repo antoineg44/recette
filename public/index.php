@@ -192,7 +192,8 @@ if (!$autorise) {
 
         @media (max-width: 480px) {
             header {
-                padding: 16px 5%;
+                padding: 6px 5%;
+                gap: 0px;
             }
         }
     </style>
