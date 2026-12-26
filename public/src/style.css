@@ -321,6 +321,71 @@ li { margin-bottom: 8px; }
     overflow-wrap: anywhere;
 }
 
+/* Section des commentaires */
+.comments-section {
+    width: 100%;
+    margin: 30px 0 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Liste des commentaires */
+.comments-list {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Chaque commentaire */
+.comment {
+    width: 100%;
+    margin: 0 0 16px;
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+/* En-tête du commentaire */
+.comment-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 10px;
+}
+
+/* Texte du commentaire */
+.comment-text {
+    margin: 0;
+    padding: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Boutons */
+.comment-actions {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 12px 0 0;
+    padding: 0;
+}
+
+/* Formulaire d'ajout */
+.comment-form {
+    width: 100%;
+    margin: 20px 0 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+.comment-form textarea,
+.edit-comment-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+
 
 /* Accessibilité */
 @media (max-width: 600px) {
