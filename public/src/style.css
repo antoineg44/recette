@@ -470,36 +470,45 @@ li { margin-bottom: 8px; }
     text-decoration: none;
 }
 
-/* =========================================
-   LISTE DES INGRÉDIENTS ET SAISONNALITÉ
-========================================= */
+/* ========================================= LISTE DES INGRÉDIENTS COMPACTE ========================================= */
 
-.ingredient-list { list-style: none; margin: 0; padding: 0; }
+.recipe-body .ingredient-list { display: block; list-style: none; margin: 0; padding: 0; }
 
-.ingredient-list li { display: flex; align-items: center; gap: 9px;
+.recipe-body .ingredient-list li { display: flex; flex-direction: row; align-items: center;
+
+gap: 8px;
+
+height: auto !important;
+min-height: 0 !important;
 
 margin: 0 !important;
-padding: 2px 0;
+padding: 0 !important;
 
-line-height: 1.3;
+line-height: 1.2 !important;
 white-space: pre-wrap;
 overflow-wrap: anywhere;
 
 
 }
 
-/* Pastille */ .ingredient-season { display: inline-block; flex: 0 0 10px;
+/* Pastilles */ .recipe-body .ingredient-season { display: inline-block;
 
-width: 10px;
-height: 10px;
+flex: 0 0 9px;
+
+width: 9px;
+height: 9px;
+
+min-height: 9px;
+
+margin: 0;
 
 border-radius: 50%;
 
 
 }
 
-/* De saison */ .ingredient-season-seasonal { background-color: #16a34a; }
+/* De saison */ .recipe-body .ingredient-season-seasonal { background: #16a34a; }
 
-/* Hors saison */ .ingredient-season-out { background-color: #dc2626; }
+/* Hors saison */ .recipe-body .ingredient-season-out { background: #dc2626; }
 
-/* Non référencé */ .ingredient-season-unknown { background-color: #9ca3af; }
+/* Inconnu */ .recipe-body .ingredient-season-unknown { background: #9ca3af; }
