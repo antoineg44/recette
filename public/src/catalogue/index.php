@@ -144,9 +144,18 @@ unset($_SESSION['flash']);
             </p>
         </div>
 
-        <a href="ajouter.php" class="btn btn-success btn-lg">
-            + Ajouter un produit
-        </a>
+        <div class="d-flex gap-2 flex-wrap">
+
+    <a href="/src/index.php" class="btn btn-outline-success btn-lg">
+        📖 Retour aux recettes
+    </a>
+
+    <a href="ajouter.php" class="btn btn-success btn-lg">
+        + Ajouter un produit
+    </a>
+
+</div>
+
 
     </header>
 
