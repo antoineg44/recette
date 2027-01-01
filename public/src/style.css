@@ -353,3 +353,105 @@ li { margin-bottom: 8px; }
 .show-tags:hover {
     text-decoration: underline;
 }
+
+/* =========================================
+   INDICATEUR DE SAISONNALITÉ
+========================================= */
+
+.recipe-card {
+    position: relative;
+}
+
+.season-indicator {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+
+    width: 32px;
+    height: 32px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+
+    color: white;
+    font-size: 17px;
+    font-weight: bold;
+
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+
+    cursor: help;
+    transition: transform 0.2s ease;
+}
+
+.season-indicator:hover {
+    transform: scale(1.15);
+}
+
+/* Tous les ingrédients reconnus sont de saison */
+.season-seasonal {
+    background: #27ae60;
+}
+
+/* Certains ingrédients sont de saison */
+.season-partial {
+    background: #f39c12;
+}
+
+/* Aucun ingrédient reconnu n'est de saison */
+.season-out {
+    background: #e74c3c;
+}
+
+/* Aucun ingrédient reconnu */
+.season-unknown {
+    background: #95a5a6;
+}
+
+
+/* =========================================
+   DÉTAILS DE SAISONNALITÉ
+========================================= */
+
+.season-details {
+    margin: 30px 0;
+    padding: 25px;
+
+    background: #f8faf8;
+
+    border: 1px solid #e1e9e1;
+    border-radius: 12px;
+}
+
+.season-details h2 {
+    margin-top: 0;
+    color: #285943;
+}
+
+.season-details h3 {
+    margin-top: 22px;
+    font-size: 16px;
+}
+
+.season-details li {
+    padding: 5px 0;
+}
+
+.season-summary {
+    display: inline-block;
+    padding: 10px 16px;
+    margin: 10px 0;
+
+    border-radius: 8px;
+
+    color: white;
+    font-weight: 600;
+}
+
+.season-footnote {
+    margin-top: 20px;
+    color: #777;
+    font-size: 13px;
+}

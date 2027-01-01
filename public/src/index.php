@@ -89,6 +89,153 @@ function imageSource(array $recipe): string
 	return preg_match('/\Adata:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+\/=]+\z/', $image) === 1 ? $image : '';
 }
 
+/**
+ * Normalise un texte pour faciliter la comparaison des ingrédients.
+ */
+function normalizeSeasonText(string $text): string
+{
+	$text = mb_strtolower($text, 'UTF-8');
+
+	$converted = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $text);
+
+	if ($converted !== false) {
+		$text = $converted;
+	}
+
+	$text = preg_replace('/[^a-z0-9]+/', ' ', $text) ?? $text;
+
+	return trim(preg_replace('/\s+/', ' ', $text) ?? $text);
+}
+
+/**
+ * Récupère le catalogue de saisonnalité depuis MySQL.
+ */
+function loadSeasonCatalogue(PDO $pdo): array
+{
+	$sql = "
+        SELECT
+            p.nom,
+            s.mois
+        FROM produits p
+        INNER JOIN saisonnalite s
+            ON s.produit_id = p.id
+        WHERE p.actif = 1
+          AND s.type_saison = 'disponibilite'
+        ORDER BY p.nom
+    ";
+
+	$statement = $pdo->query($sql);
+
+	$catalogue = [];
+
+	foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+		$name = normalizeSeasonText($row['nom']);
+
+		$catalogue[$name] = [
+			'nom' => $row['nom'],
+			'mois' => array_values(array_unique(array_merge(
+				$catalogue[$name]['mois'] ?? [],
+				[(int) $row['mois']]
+			)))
+		];
+	}
+
+	return $catalogue;
+}
+
+/**
+ * Détermine si un ingrédient correspond à un produit du catalogue.
+ */
+function findSeasonProducts(string $ingredient, array $catalogue): array
+{
+	$normalized = normalizeSeasonText($ingredient);
+
+	if ($normalized === '') {
+		return [];
+	}
+
+	$matches = [];
+
+	// Les noms les plus longs sont examinés en premier.
+	$products = $catalogue;
+
+	uasort(
+		$products,
+		fn(array $a, array $b): int =>
+		mb_strlen($b['nom']) <=> mb_strlen($a['nom'])
+	);
+
+	foreach ($products as $key => $product) {
+		$pattern = '/(?<![a-z0-9])'
+			. preg_quote($key, '/')
+			. 's?(?![a-z0-9])/';
+
+		if (preg_match($pattern, $normalized) === 1) {
+			$matches[$key] = $product;
+		}
+	}
+
+	return array_values($matches);
+}
+
+/**
+ * Analyse la saisonnalité d'une recette.
+ */
+function recipeSeasonality(
+	array $recipe,
+	array $catalogue,
+	int $month
+): array {
+	$result = [
+		'seasonal' => [],
+		'out_of_season' => [],
+		'unknown' => [],
+		'status' => 'unknown',
+		'total' => 0
+	];
+
+	$ingredients = recipeItems($recipe, 'ingredients');
+
+	foreach ($ingredients as $ingredient) {
+		$matches = findSeasonProducts($ingredient, $catalogue);
+
+		if ($matches === []) {
+			$result['unknown'][] = $ingredient;
+			continue;
+		}
+
+		foreach ($matches as $product) {
+			$result['total']++;
+
+			$entry = [
+				'ingredient' => $ingredient,
+				'product' => $product['nom']
+			];
+
+			if (in_array($month, $product['mois'], true)) {
+				$result['seasonal'][] = $entry;
+			} else {
+				$result['out_of_season'][] = $entry;
+			}
+		}
+	}
+
+	$seasonalCount = count($result['seasonal']);
+	$outCount = count($result['out_of_season']);
+
+	if ($result['total'] === 0) {
+		$result['status'] = 'unknown';
+	} elseif ($outCount === 0) {
+		$result['status'] = 'seasonal';
+	} elseif ($seasonalCount === 0) {
+		$result['status'] = 'out';
+	} else {
+		$result['status'] = 'partial';
+	}
+
+	return $result;
+}
+
 $error = '';
 $notice = $_SESSION['recipe_notice'] ?? '';
 unset($_SESSION['recipe_notice']);
@@ -504,6 +651,27 @@ try {
 	}
 	$view = 'error';
 }
+
+// =====================================================
+// SAISONNALITÉ DES RECETTES
+// =====================================================
+
+$currentMonth = (int) (
+    new DateTimeImmutable(
+        'now',
+        new DateTimeZone('Europe/Paris')
+    )
+)->format('n');
+
+$seasonCatalogue = [];
+
+try {
+	$pdo = databaseConnexion();
+	$seasonCatalogue = loadSeasonCatalogue($pdo);
+} catch (Throwable $exception) {
+	error_log('Erreur catalogue saisonnalité : ' . $exception->getMessage());
+}
+
 ?>
 <!doctype html>
 <html lang="fr">
@@ -610,10 +778,61 @@ try {
 					<?php if ($search !== '' || $keyword !== '' || $category !== '' || $uncategorized): ?><a href="index.php">Effacer les filtres</a><?php endif; ?>
 				</form>
 				<?php if ($recipes === []): ?><p>Aucune recette trouvée.</p><?php else: ?>
-					<div class="recipe-list"><?php foreach ($recipes as $item): ?><a class="recipe-card" href="<?= h(recipeUrl($item['id'])) ?>">
-								<?php if (imageSource($item) !== ''): ?><img src="<?= h(imageSource($item)) ?>" alt=""><?php else: ?><span class="placeholder">♨</span><?php endif; ?>
-								<span class="card-content"><strong><?= h($item['name']) ?></strong><small><?= h($item['category']) ?></small></span>
-							</a><?php endforeach; ?></div>
+					<div class="recipe-list">
+
+    <?php foreach ($recipes as $item): ?>
+
+        <?php
+        $season = recipeSeasonality(
+            $item,
+            $seasonCatalogue,
+            $currentMonth
+        );
+
+        $seasonLabels = [
+            'seasonal' => 'Recette de saison',
+            'partial' => 'Partiellement de saison',
+            'out' => 'Hors saison',
+            'unknown' => 'Saisonnalité inconnue'
+        ];
+
+        $seasonLabel = $seasonLabels[$season['status']];
+        ?>
+
+        <a class="recipe-card" href="<?= h(recipeUrl($item['id'])) ?>">
+
+            <?php if (imageSource($item) !== ''): ?>
+
+                <img src="<?= h(imageSource($item)) ?>" alt="">
+
+            <?php else: ?>
+
+                <span class="placeholder">♨</span>
+
+            <?php endif; ?>
+
+            <span class="card-content">
+
+                <strong><?= h($item['name']) ?></strong>
+
+                <small><?= h($item['category']) ?></small>
+
+            </span>
+
+            <span
+                class="season-indicator season-<?= h($season['status']) ?>"
+                title="<?= h($seasonLabel) ?>"
+                aria-label="<?= h($seasonLabel) ?>"
+            >
+                ⓘ
+            </span>
+
+        </a>
+
+    <?php endforeach; ?>
+
+</div>
+
 				<?php endif; ?>
 			<?php elseif ($view === 'edit'): ?>
 				<header class="page-header">
@@ -695,6 +914,112 @@ try {
 						<?php if ($recipe['category'] !== ''): ?><p><?= h($recipe['category']) ?></p><?php endif; ?>
 						<?php if (value($recipe, 'keywords') !== ''): ?><div class="tags"><?php foreach (array_filter(array_map('trim', explode(',', value($recipe, 'keywords')))) as $tag): ?><span><?= h($tag) ?></span><?php endforeach; ?></div><?php endif; ?>
 						<?php if (value($recipe, 'description') !== ''): ?><p class="multiline"><?= h(value($recipe, 'description')) ?></p><?php endif; ?>
+						<?php
+$season = recipeSeasonality(
+    $recipe,
+    $seasonCatalogue,
+    $currentMonth
+);
+
+$monthNames = [
+    1 => 'Janvier',
+    2 => 'Février',
+    3 => 'Mars',
+    4 => 'Avril',
+    5 => 'Mai',
+    6 => 'Juin',
+    7 => 'Juillet',
+    8 => 'Août',
+    9 => 'Septembre',
+    10 => 'Octobre',
+    11 => 'Novembre',
+    12 => 'Décembre'
+];
+
+$seasonLabels = [
+    'seasonal' => 'Recette de saison',
+    'partial' => 'Partiellement de saison',
+    'out' => 'Recette hors saison',
+    'unknown' => 'Saisonnalité inconnue'
+];
+?>
+
+<section class="season-details">
+
+    <h2>🌱 Saisonnalité de la recette</h2>
+
+    <p>
+        Analyse pour le mois de
+        <strong><?= h($monthNames[$currentMonth]) ?></strong>
+    </p>
+
+    <div class="season-summary season-<?= h($season['status']) ?>">
+
+        <strong>
+            <?= h($seasonLabels[$season['status']]) ?>
+        </strong>
+
+    </div>
+
+    <?php if ($season['seasonal'] !== []): ?>
+
+        <h3>🟢 Ingrédients de saison</h3>
+
+        <ul>
+            <?php foreach ($season['seasonal'] as $entry): ?>
+
+                <li>
+                    <?= h($entry['ingredient']) ?>
+                    <small>
+                        (<?= h($entry['product']) ?>)
+                    </small>
+                </li>
+
+            <?php endforeach; ?>
+        </ul>
+
+    <?php endif; ?>
+
+    <?php if ($season['out_of_season'] !== []): ?>
+
+        <h3>🔴 Ingrédients hors saison</h3>
+
+        <ul>
+            <?php foreach ($season['out_of_season'] as $entry): ?>
+
+                <li>
+                    <?= h($entry['ingredient']) ?>
+                    <small>
+                        (<?= h($entry['product']) ?>)
+                    </small>
+                </li>
+
+            <?php endforeach; ?>
+        </ul>
+
+    <?php endif; ?>
+
+    <?php if ($season['unknown'] !== []): ?>
+
+        <h3>⚪ Ingrédients non référencés</h3>
+
+        <ul>
+            <?php foreach ($season['unknown'] as $ingredient): ?>
+
+                <li><?= h($ingredient) ?></li>
+
+            <?php endforeach; ?>
+        </ul>
+
+    <?php endif; ?>
+
+    <p class="season-footnote">
+        La saisonnalité est calculée automatiquement à partir
+        du catalogue des fruits et légumes de France métropolitaine.
+    </p>
+
+</section>
+
 						<?php $source = value($recipe, 'url');
 						if ($source !== '' && filter_var($source, FILTER_VALIDATE_URL) && in_array(strtolower((string)parse_url($source, PHP_URL_SCHEME)), ['http', 'https'], true)): ?><p>Source : <a href="<?= h($source) ?>" rel="noopener noreferrer" target="_blank"><?= h($source) ?></a></p><?php endif; ?>
 						<?php if (ctype_digit(value($recipe, 'servings')) && (int)value($recipe, 'servings') > 0): ?><p><label>Portions : <input class="servings" type="number" min="1" max="10000" data-servings="<?= h(value($recipe, 'servings')) ?>" value="<?= h(value($recipe, 'servings')) ?>"></label></p><?php endif; ?>
