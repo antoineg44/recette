@@ -462,3 +462,10 @@ li { margin-bottom: 8px; }
     color: #777;
     font-size: 13px;
 }
+
+.sidebar .catalogue {
+    display: block;
+    text-align: center;
+    margin: 10px 0 15px;
+    text-decoration: none;
+}

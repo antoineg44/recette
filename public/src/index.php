@@ -145,37 +145,51 @@ function loadSeasonCatalogue(PDO $pdo): array
 
 /**
  * Détermine si un ingrédient correspond à un produit du catalogue.
+ * Privilégie les correspondances les plus précises.
  */
 function findSeasonProducts(string $ingredient, array $catalogue): array
 {
-	$normalized = normalizeSeasonText($ingredient);
+    $normalized = normalizeSeasonText($ingredient);
 
-	if ($normalized === '') {
-		return [];
-	}
+    if ($normalized === '') {
+        return [];
+    }
 
-	$matches = [];
+    $matches = [];
 
-	// Les noms les plus longs sont examinés en premier.
-	$products = $catalogue;
+    // Examiner les noms les plus longs en premier.
+    $products = $catalogue;
 
-	uasort(
-		$products,
-		fn(array $a, array $b): int =>
-		mb_strlen($b['nom']) <=> mb_strlen($a['nom'])
-	);
+    uasort(
+        $products,
+        fn(array $a, array $b): int =>
+            mb_strlen(normalizeSeasonText($b['nom']), 'UTF-8')
+            <=> mb_strlen(normalizeSeasonText($a['nom']), 'UTF-8')
+    );
 
-	foreach ($products as $key => $product) {
-		$pattern = '/(?<![a-z0-9])'
-			. preg_quote($key, '/')
-			. 's?(?![a-z0-9])/';
+    foreach ($products as $key => $product) {
 
-		if (preg_match($pattern, $normalized) === 1) {
-			$matches[$key] = $product;
-		}
-	}
+        $normalizedKey = normalizeSeasonText($product['nom']);
 
-	return array_values($matches);
+        if ($normalizedKey === '') {
+            continue;
+        }
+
+        $pattern = '/(?<![a-z0-9])'
+            . preg_quote($normalizedKey, '/')
+            . 's?(?![a-z0-9])/';
+
+        if (preg_match($pattern, $normalized) === 1) {
+
+            $matches[] = $product;
+
+            // Une correspondance plus précise a été trouvée.
+            // On évite les correspondances plus courtes.
+            break;
+        }
+    }
+
+    return $matches;
 }
 
 /**
@@ -689,6 +703,9 @@ try {
 		<?php if (!$public): ?>
 			<aside class="sidebar">
 				<a class="button create" href="?view=edit">＋ Créer une recette</a>
+				<a class="button catalogue" href="/catalogue/">
+					📚 Catalogue des produits
+				</a>
 				<form method="post" class="import-form">
 					<input type="hidden" name="csrf" value="<?= h($_SESSION['recipe_csrf']) ?>">
 					<input type="hidden" name="action" value="import">
