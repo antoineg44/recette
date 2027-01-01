@@ -1,4 +1,6 @@
 <?php
+
+require_once '/var/www/compte/config/session.php';
 require_once __DIR__ . '/../../../lib/database.php';
 
 $pdo = databaseConnexion();

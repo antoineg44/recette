@@ -2,21 +2,7 @@
 
 declare(strict_types=1);
 
-$isHttps = isset($_SERVER['HTTPS'])
-    && $_SERVER['HTTPS'] !== 'off';
-const SESSION_DUREE = 60 * 60 * 24 * 2;
-
-ini_set('session.gc_maxlifetime', (string) SESSION_DUREE);
-
-session_set_cookie_params([
-    'lifetime' => SESSION_DUREE,
-    'path' => '/',
-    'secure' => $isHttps,
-    'httponly' => true,
-    'samesite' => 'Lax',
-]);
-
-session_start();
+require_once '/var/www/compte/config/session.php';
 
 if (isset($_SESSION['utilisateur_id'])) {
     header('Location: index.php');

@@ -3,14 +3,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 declare(strict_types=1);
 
+require_once '/var/www/compte/config/session.php';
 require __DIR__ . '/storage.php';
 require __DIR__ . '/access.php';
 require __DIR__ . '/import.php';
 require_once '/var/www/compte/config/database.php';
 require_once __DIR__ . '/../../lib/database.php';
 
-session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'path' => '/', 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off']);
-session_start();
 $_SESSION['recipe_csrf'] ??= bin2hex(random_bytes(32));
 
 function h(string $value): string
