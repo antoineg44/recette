@@ -1,0 +1,219 @@
+:root {
+    --green: #39845b;
+    --green-dark: #246340;
+    --green-light: #eaf5ed;
+    --background: #f5f8f5;
+    --text: #263b30;
+}
+
+body {
+    background: var(--background);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+}
+
+/* HEADER */
+
+.main-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.brand {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--green-dark);
+}
+
+/* STATISTIQUES */
+
+.stat-card {
+    background: white;
+    padding: 24px;
+    border-radius: 16px;
+    box-shadow: 0 3px 15px rgba(0,0,0,.04);
+    height: 100%;
+    border: 1px solid #e8eee8;
+}
+
+.stat-icon {
+    font-size: 30px;
+    margin-bottom: 12px;
+}
+
+.stat-label {
+    color: #78877c;
+    font-size: 14px;
+}
+
+.stat-value {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--green-dark);
+}
+
+/* CARTES */
+
+.filter-card,
+.catalog-card,
+.form-card {
+    background: white;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 3px 15px rgba(0,0,0,.04);
+    border: 1px solid #e8eee8;
+}
+
+.form-card {
+    max-width: 760px;
+}
+
+/* BOUTONS */
+
+.btn-success {
+    background: var(--green);
+    border-color: var(--green);
+}
+
+.btn-success:hover {
+    background: var(--green-dark);
+    border-color: var(--green-dark);
+}
+
+/* TABLEAU */
+
+.table thead th {
+    background: #f1f6f1;
+    color: #526b59;
+    font-size: 13px;
+    text-transform: uppercase;
+    padding: 15px;
+    white-space: nowrap;
+}
+
+.table tbody td {
+    padding: 16px 12px;
+}
+
+.table tbody tr:hover {
+    background: #f9fcf9;
+}
+
+/* BADGES */
+
+.badge-fruit {
+    background: #fff0ed;
+    color: #c65a49;
+    padding: 8px 12px;
+}
+
+.badge-legume {
+    background: #eaf5ed;
+    color: #39845b;
+    padding: 8px 12px;
+}
+
+/* MOIS DANS LE TABLEAU */
+
+.month-list {
+    display: flex;
+    gap: 3px;
+    flex-wrap: wrap;
+}
+
+.month-pill {
+    width: 23px;
+    height: 23px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: #edf0ed;
+    color: #9aa39b;
+    font-size: 10px;
+}
+
+.month-pill.active {
+    background: #39845b;
+    color: white;
+    font-weight: bold;
+}
+
+/* FORMULAIRES */
+
+.form-control,
+.form-select {
+    border-radius: 9px;
+    padding: 11px;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 .2rem rgba(57,132,91,.12);
+}
+
+/* SELECTION DES MOIS */
+
+.month-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+.month-check {
+    cursor: pointer;
+}
+
+.month-check input {
+    display: none;
+}
+
+.month-check span {
+    display: block;
+    padding: 11px 5px;
+    border-radius: 9px;
+    background: #f0f3f0;
+    text-align: center;
+    font-size: 13px;
+    transition: .2s;
+}
+
+.month-check input:checked + span {
+    background: var(--green);
+    color: white;
+    font-weight: bold;
+}
+
+.month-check input:focus-visible + span {
+    outline: 3px solid #8bb99a;
+    outline-offset: 2px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+
+    .main-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .brand {
+        font-size: 23px;
+    }
+
+    .month-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .filter-card,
+    .catalog-card,
+    .form-card {
+        padding: 16px;
+    }
+
+}
