@@ -708,8 +708,7 @@ try {
         // Saisonnalité
         $matchesSeason = true;
 
-        if (in_array($seasonFilter, ['seasonal', 'partial'], true)) {
-
+if (in_array($seasonFilter, ['seasonal', 'partial', 'unknown'], true)) {
             $season = recipeSeasonality(
                 $item,
                 $seasonCatalogue,
@@ -848,7 +847,7 @@ try {
 
     <select name="season">
 
-        <option value="">Toutes les recettes</option>
+        <option value="">Toutes les saisons</option>
 
         <option
             value="seasonal"
@@ -863,6 +862,14 @@ try {
         >
             🌓 Recettes partiellement de saison
         </option>
+
+		<option
+    value="unknown"
+    <?= $seasonFilter === 'unknown' ? 'selected' : '' ?>
+>
+    ⚪ Saisonnalité inconnue
+</option>
+
 
     </select>
 </label>
