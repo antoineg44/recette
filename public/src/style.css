@@ -470,41 +470,57 @@ li { margin-bottom: 8px; }
     text-decoration: none;
 }
 
-/* Liste des ingrédients */
+/* =========================================
+   LISTE DES INGRÉDIENTS ET SAISONNALITÉ
+========================================= */
+
 .ingredient-list {
     list-style: none;
-    padding-left: 0;
+    margin: 0;
+    padding: 0;
 }
 
-/* Alignement des ingrédients et des pastilles */
+/* Chaque ingrédient */
 .ingredient-list li {
     display: flex;
-    align-items: flex-start;
+    align-items: baseline;
     gap: 10px;
-    margin-bottom: 10px;
+
+    margin: 0 0 10px;
+    padding: 0;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
 }
 
-/* Pastille de saisonnalité */
+/* Pastille */
 .ingredient-season {
     display: inline-block;
+
     flex: 0 0 11px;
+
     width: 11px;
     height: 11px;
-    margin-top: 6px;
+
     border-radius: 50%;
+
+    /* Alignement avec le texte */
+    align-self: flex-start;
+    margin-top: 8px;
 }
 
-/* Ingrédient de saison */
+/* De saison */
 .ingredient-season-seasonal {
-    background: #16a34a;
+    background-color: #16a34a;
 }
 
-/* Ingrédient hors saison */
+/* Hors saison */
 .ingredient-season-out {
-    background: #dc2626;
+    background-color: #dc2626;
 }
 
-/* Saisonnalité inconnue */
+/* Non référencé */
 .ingredient-season-unknown {
-    background: #9ca3af;
+    background-color: #9ca3af;
 }
