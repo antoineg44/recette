@@ -6,9 +6,17 @@ $pdo = databaseConnexion();
 // Mois sélectionné
 $moisActuel = (int) date('n');
 
+// Par défaut : tous les mois.
+// 0 = toute l'année.
 $filtreMois = isset($_GET['mois'])
     ? (int) $_GET['mois']
-    : $moisActuel;
+    : 0;
+
+// Sécurisation
+if ($filtreMois < 0 || $filtreMois > 12) {
+    $filtreMois = 0;
+}
+
 
 $recherche = trim($_GET['recherche'] ?? '');
 
@@ -70,7 +78,8 @@ if (in_array($categorie, ['Fruit', 'Légume'], true)) {
     $params[] = $categorie;
 }
 
-if ($filtreMois >= 1 && $filtreMois <= 12) {
+// Filtrer uniquement si un mois précis est sélectionné.
+if ($filtreMois !== 0) {
     $sql .= "
         AND EXISTS (
             SELECT 1
@@ -83,6 +92,7 @@ if ($filtreMois >= 1 && $filtreMois <= 12) {
 
     $params[] = $filtreMois;
 }
+
 
 $sql .= "
     GROUP BY p.id, p.nom, p.description, p.origine, c.nom
@@ -281,18 +291,26 @@ unset($_SESSION['flash']);
 
                 <select name="mois" class="form-select">
 
-                    <?php foreach ($mois as $numero => $nom): ?>
+    <option
+        value="0"
+        <?= $filtreMois === 0 ? 'selected' : '' ?>
+    >
+        Toute l'année (tous les mois)
+    </option>
 
-                        <option
-                            value="<?= $numero ?>"
-                            <?= $filtreMois === $numero ? 'selected' : '' ?>
-                        >
-                            <?= e($nom) ?>
-                        </option>
+    <?php foreach ($mois as $numero => $nom): ?>
 
-                    <?php endforeach; ?>
+        <option
+            value="<?= $numero ?>"
+            <?= $filtreMois === $numero ? 'selected' : '' ?>
+        >
+            <?= e($nom) ?>
+        </option>
 
-                </select>
+    <?php endforeach; ?>
+
+</select>
+
 
             </div>
 

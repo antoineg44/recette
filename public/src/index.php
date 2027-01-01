@@ -703,7 +703,7 @@ try {
 		<?php if (!$public): ?>
 			<aside class="sidebar">
 				<a class="button create" href="?view=edit">＋ Créer une recette</a>
-				<a class="button catalogue" href="/catalogue/">
+				<a class="button catalogue" href="/src/catalogue/">
 					📚 Catalogue des produits
 				</a>
 				<form method="post" class="import-form">
