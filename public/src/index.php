@@ -253,6 +253,32 @@ function recipeSeasonality(
 $error = '';
 $notice = $_SESSION['recipe_notice'] ?? '';
 unset($_SESSION['recipe_notice']);
+// =====================================================
+// SAISONNALITÉ DES RECETTES
+// =====================================================
+
+$currentMonth = (int) (
+    new DateTimeImmutable(
+        'now',
+        new DateTimeZone('Europe/Paris')
+    )
+)->format('n');
+
+$seasonCatalogue = [];
+
+try {
+    $pdo = databaseConnexion();
+    $seasonCatalogue = loadSeasonCatalogue($pdo);
+} catch (Throwable $exception) {
+    error_log(
+        'Erreur catalogue saisonnalité : '
+        . $exception->getMessage()
+    );
+
+    // Garantir que le catalogue reste un tableau.
+    $seasonCatalogue = [];
+}
+
 $view = field($_GET, 'view') ?: 'list';
 $id = field($_GET, 'id');
 $share = field($_GET, 'share');
@@ -718,26 +744,6 @@ try {
 		$error = $exception->getMessage();
 	}
 	$view = 'error';
-}
-
-// =====================================================
-// SAISONNALITÉ DES RECETTES
-// =====================================================
-
-$currentMonth = (int) (
-	new DateTimeImmutable(
-		'now',
-		new DateTimeZone('Europe/Paris')
-	)
-)->format('n');
-
-$seasonCatalogue = [];
-
-try {
-	$pdo = databaseConnexion();
-	$seasonCatalogue = loadSeasonCatalogue($pdo);
-} catch (Throwable $exception) {
-	error_log('Erreur catalogue saisonnalité : ' . $exception->getMessage());
 }
 
 ?>
