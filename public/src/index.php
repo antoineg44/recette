@@ -657,10 +657,10 @@ try {
 // =====================================================
 
 $currentMonth = (int) (
-    new DateTimeImmutable(
-        'now',
-        new DateTimeZone('Europe/Paris')
-    )
+	new DateTimeImmutable(
+		'now',
+		new DateTimeZone('Europe/Paris')
+	)
 )->format('n');
 
 $seasonCatalogue = [];
@@ -801,9 +801,20 @@ try {
 
         <a class="recipe-card" href="<?= h(recipeUrl($item['id'])) ?>">
 
+            <span
+                class="season-indicator season-<?= h($season['status']) ?>"
+                title="<?= h($seasonLabel) ?>"
+                aria-label="<?= h($seasonLabel) ?>"
+            >
+                <span aria-hidden="true">ⓘ</span>
+            </span>
+
             <?php if (imageSource($item) !== ''): ?>
 
-                <img src="<?= h(imageSource($item)) ?>" alt="">
+                <img
+                    src="<?= h(imageSource($item)) ?>"
+                    alt=""
+                >
 
             <?php else: ?>
 
@@ -819,19 +830,12 @@ try {
 
             </span>
 
-            <span
-                class="season-indicator season-<?= h($season['status']) ?>"
-                title="<?= h($seasonLabel) ?>"
-                aria-label="<?= h($seasonLabel) ?>"
-            >
-                ⓘ
-            </span>
-
         </a>
 
     <?php endforeach; ?>
 
 </div>
+
 
 				<?php endif; ?>
 			<?php elseif ($view === 'edit'): ?>
@@ -915,110 +919,110 @@ try {
 						<?php if (value($recipe, 'keywords') !== ''): ?><div class="tags"><?php foreach (array_filter(array_map('trim', explode(',', value($recipe, 'keywords')))) as $tag): ?><span><?= h($tag) ?></span><?php endforeach; ?></div><?php endif; ?>
 						<?php if (value($recipe, 'description') !== ''): ?><p class="multiline"><?= h(value($recipe, 'description')) ?></p><?php endif; ?>
 						<?php
-$season = recipeSeasonality(
-    $recipe,
-    $seasonCatalogue,
-    $currentMonth
-);
+						$season = recipeSeasonality(
+							$recipe,
+							$seasonCatalogue,
+							$currentMonth
+						);
 
-$monthNames = [
-    1 => 'Janvier',
-    2 => 'Février',
-    3 => 'Mars',
-    4 => 'Avril',
-    5 => 'Mai',
-    6 => 'Juin',
-    7 => 'Juillet',
-    8 => 'Août',
-    9 => 'Septembre',
-    10 => 'Octobre',
-    11 => 'Novembre',
-    12 => 'Décembre'
-];
+						$monthNames = [
+							1 => 'Janvier',
+							2 => 'Février',
+							3 => 'Mars',
+							4 => 'Avril',
+							5 => 'Mai',
+							6 => 'Juin',
+							7 => 'Juillet',
+							8 => 'Août',
+							9 => 'Septembre',
+							10 => 'Octobre',
+							11 => 'Novembre',
+							12 => 'Décembre'
+						];
 
-$seasonLabels = [
-    'seasonal' => 'Recette de saison',
-    'partial' => 'Partiellement de saison',
-    'out' => 'Recette hors saison',
-    'unknown' => 'Saisonnalité inconnue'
-];
-?>
+						$seasonLabels = [
+							'seasonal' => 'Recette de saison',
+							'partial' => 'Partiellement de saison',
+							'out' => 'Recette hors saison',
+							'unknown' => 'Saisonnalité inconnue'
+						];
+						?>
 
-<section class="season-details">
+						<section class="season-details">
 
-    <h2>🌱 Saisonnalité de la recette</h2>
+							<h2>🌱 Saisonnalité de la recette</h2>
 
-    <p>
-        Analyse pour le mois de
-        <strong><?= h($monthNames[$currentMonth]) ?></strong>
-    </p>
+							<p>
+								Analyse pour le mois de
+								<strong><?= h($monthNames[$currentMonth]) ?></strong>
+							</p>
 
-    <div class="season-summary season-<?= h($season['status']) ?>">
+							<div class="season-summary season-<?= h($season['status']) ?>">
 
-        <strong>
-            <?= h($seasonLabels[$season['status']]) ?>
-        </strong>
+								<strong>
+									<?= h($seasonLabels[$season['status']]) ?>
+								</strong>
 
-    </div>
+							</div>
 
-    <?php if ($season['seasonal'] !== []): ?>
+							<?php if ($season['seasonal'] !== []): ?>
 
-        <h3>🟢 Ingrédients de saison</h3>
+								<h3>🟢 Ingrédients de saison</h3>
 
-        <ul>
-            <?php foreach ($season['seasonal'] as $entry): ?>
+								<ul>
+									<?php foreach ($season['seasonal'] as $entry): ?>
 
-                <li>
-                    <?= h($entry['ingredient']) ?>
-                    <small>
-                        (<?= h($entry['product']) ?>)
-                    </small>
-                </li>
+										<li>
+											<?= h($entry['ingredient']) ?>
+											<small>
+												(<?= h($entry['product']) ?>)
+											</small>
+										</li>
 
-            <?php endforeach; ?>
-        </ul>
+									<?php endforeach; ?>
+								</ul>
 
-    <?php endif; ?>
+							<?php endif; ?>
 
-    <?php if ($season['out_of_season'] !== []): ?>
+							<?php if ($season['out_of_season'] !== []): ?>
 
-        <h3>🔴 Ingrédients hors saison</h3>
+								<h3>🔴 Ingrédients hors saison</h3>
 
-        <ul>
-            <?php foreach ($season['out_of_season'] as $entry): ?>
+								<ul>
+									<?php foreach ($season['out_of_season'] as $entry): ?>
 
-                <li>
-                    <?= h($entry['ingredient']) ?>
-                    <small>
-                        (<?= h($entry['product']) ?>)
-                    </small>
-                </li>
+										<li>
+											<?= h($entry['ingredient']) ?>
+											<small>
+												(<?= h($entry['product']) ?>)
+											</small>
+										</li>
 
-            <?php endforeach; ?>
-        </ul>
+									<?php endforeach; ?>
+								</ul>
 
-    <?php endif; ?>
+							<?php endif; ?>
 
-    <?php if ($season['unknown'] !== []): ?>
+							<?php if ($season['unknown'] !== []): ?>
 
-        <h3>⚪ Ingrédients non référencés</h3>
+								<h3>⚪ Ingrédients non référencés</h3>
 
-        <ul>
-            <?php foreach ($season['unknown'] as $ingredient): ?>
+								<ul>
+									<?php foreach ($season['unknown'] as $ingredient): ?>
 
-                <li><?= h($ingredient) ?></li>
+										<li><?= h($ingredient) ?></li>
 
-            <?php endforeach; ?>
-        </ul>
+									<?php endforeach; ?>
+								</ul>
 
-    <?php endif; ?>
+							<?php endif; ?>
 
-    <p class="season-footnote">
-        La saisonnalité est calculée automatiquement à partir
-        du catalogue des fruits et légumes de France métropolitaine.
-    </p>
+							<p class="season-footnote">
+								La saisonnalité est calculée automatiquement à partir
+								du catalogue des fruits et légumes de France métropolitaine.
+							</p>
 
-</section>
+						</section>
 
 						<?php $source = value($recipe, 'url');
 						if ($source !== '' && filter_var($source, FILTER_VALIDATE_URL) && in_array(strtolower((string)parse_url($source, PHP_URL_SCHEME)), ['http', 'https'], true)): ?><p>Source : <a href="<?= h($source) ?>" rel="noopener noreferrer" target="_blank"><?= h($source) ?></a></p><?php endif; ?>
