@@ -149,47 +149,47 @@ function loadSeasonCatalogue(PDO $pdo): array
  */
 function findSeasonProducts(string $ingredient, array $catalogue): array
 {
-    $normalized = normalizeSeasonText($ingredient);
+	$normalized = normalizeSeasonText($ingredient);
 
-    if ($normalized === '') {
-        return [];
-    }
+	if ($normalized === '') {
+		return [];
+	}
 
-    $matches = [];
+	$matches = [];
 
-    // Examiner les noms les plus longs en premier.
-    $products = $catalogue;
+	// Examiner les noms les plus longs en premier.
+	$products = $catalogue;
 
-    uasort(
-        $products,
-        fn(array $a, array $b): int =>
-            mb_strlen(normalizeSeasonText($b['nom']), 'UTF-8')
-            <=> mb_strlen(normalizeSeasonText($a['nom']), 'UTF-8')
-    );
+	uasort(
+		$products,
+		fn(array $a, array $b): int =>
+		mb_strlen(normalizeSeasonText($b['nom']), 'UTF-8')
+			<=> mb_strlen(normalizeSeasonText($a['nom']), 'UTF-8')
+	);
 
-    foreach ($products as $key => $product) {
+	foreach ($products as $key => $product) {
 
-        $normalizedKey = normalizeSeasonText($product['nom']);
+		$normalizedKey = normalizeSeasonText($product['nom']);
 
-        if ($normalizedKey === '') {
-            continue;
-        }
+		if ($normalizedKey === '') {
+			continue;
+		}
 
-        $pattern = '/(?<![a-z0-9])'
-            . preg_quote($normalizedKey, '/')
-            . 's?(?![a-z0-9])/';
+		$pattern = '/(?<![a-z0-9])'
+			. preg_quote($normalizedKey, '/')
+			. 's?(?![a-z0-9])/';
 
-        if (preg_match($pattern, $normalized) === 1) {
+		if (preg_match($pattern, $normalized) === 1) {
 
-            $matches[] = $product;
+			$matches[] = $product;
 
-            // Une correspondance plus précise a été trouvée.
-            // On évite les correspondances plus courtes.
-            break;
-        }
-    }
+			// Une correspondance plus précise a été trouvée.
+			// On évite les correspondances plus courtes.
+			break;
+		}
+	}
 
-    return $matches;
+	return $matches;
 }
 
 /**
@@ -264,6 +264,7 @@ $uncategorized = field($_GET, 'uncategorized') === '1';
 $keyword = field($_GET, 'keyword');
 $search = field($_GET, 'q');
 $sort = field($_GET, 'sort') ?: 'name';
+$seasonFilter = field($_GET, 'season');
 $categories = [];
 $keywords = [];
 
@@ -640,12 +641,65 @@ try {
 			ksort($categories, SORT_NATURAL | SORT_FLAG_CASE);
 			ksort($keywords, SORT_NATURAL | SORT_FLAG_CASE);
 			if ($view === 'list') {
-				$recipes = array_values(array_filter($recipes, function (array $item) use ($search, $category, $keyword, $uncategorized): bool {
-					$text = implode("\n", [$item['name'], $item['category'], $item['ingredients'], $item['instructions'], value($item, 'keywords'), value($item, 'description')]);
-					return ($search === '' || preg_match('/' . preg_quote($search, '/') . '/iu', $text) === 1)
-						&& ($uncategorized ? $item['category'] === '' : ($category === '' || $item['category'] === $category))
-						&& ($keyword === '' || in_array($keyword, array_map('trim', explode(',', value($item, 'keywords'))), true));
-				}));
+				$recipes = array_values(array_filter(
+    $recipes,
+    function (array $item) use (
+        $search,
+        $category,
+        $keyword,
+        $uncategorized,
+        $seasonFilter,
+        $seasonCatalogue,
+        $currentMonth
+    ): bool {
+
+        $text = implode("\n", [
+            $item['name'],
+            $item['category'],
+            $item['ingredients'],
+            $item['instructions'],
+            value($item, 'keywords'),
+            value($item, 'description')
+        ]);
+
+        // Recherche textuelle
+        $matchesSearch = $search === ''
+            || preg_match('/' . preg_quote($search, '/') . '/iu', $text) === 1;
+
+        // Catégorie
+        $matchesCategory = $uncategorized
+            ? $item['category'] === ''
+            : ($category === '' || $item['category'] === $category);
+
+        // Mot-clé
+        $matchesKeyword = $keyword === ''
+            || in_array(
+                $keyword,
+                array_map('trim', explode(',', value($item, 'keywords'))),
+                true
+            );
+
+        // Saisonnalité
+        $matchesSeason = true;
+
+        if (in_array($seasonFilter, ['seasonal', 'partial'], true)) {
+
+            $season = recipeSeasonality(
+                $item,
+                $seasonCatalogue,
+                $currentMonth
+            );
+
+            $matchesSeason = $season['status'] === $seasonFilter;
+        }
+
+        return $matchesSearch
+            && $matchesCategory
+            && $matchesKeyword
+            && $matchesSeason;
+    }
+));
+
 				usort($recipes, function (array $a, array $b) use ($sort): int {
 					$key = explode('_', $sort)[0];
 					if (!in_array($key, ['name', 'created', 'modified'], true)) $key = 'name';
@@ -783,6 +837,30 @@ try {
 					<?php if ($uncategorized): ?><input type="hidden" name="uncategorized" value="1"><?php endif; ?>
 					<?php if ($keyword !== ''): ?><input type="hidden" name="keyword" value="<?= h($keyword) ?>"><?php endif; ?>
 					<label><span class="sr-only">Rechercher</span><input type="search" name="q" value="<?= h($search) ?>" placeholder="Rechercher une recette"></label>
+					<label>
+    <span class="sr-only">Saisonnalité</span>
+
+    <select name="season">
+
+        <option value="">Toutes les recettes</option>
+
+        <option
+            value="seasonal"
+            <?= $seasonFilter === 'seasonal' ? 'selected' : '' ?>
+        >
+            🌱 Recettes de saison
+        </option>
+
+        <option
+            value="partial"
+            <?= $seasonFilter === 'partial' ? 'selected' : '' ?>
+        >
+            🌓 Recettes partiellement de saison
+        </option>
+
+    </select>
+</label>
+
 					<label><span class="sr-only">Trier par</span><select name="sort">
 							<option value="name" <?= $sort === 'name' ? 'selected' : '' ?>>Nom</option>
 							<option value="name_desc" <?= $sort === 'name_desc' ? 'selected' : '' ?>>Nom (ordre inverse)</option>
@@ -792,66 +870,72 @@ try {
 							<option value="modified_desc" <?= $sort === 'modified_desc' ? 'selected' : '' ?>>Modification (récente d’abord)</option>
 						</select></label>
 					<button type="submit">Rechercher</button>
-					<?php if ($search !== '' || $keyword !== '' || $category !== '' || $uncategorized): ?><a href="index.php">Effacer les filtres</a><?php endif; ?>
+<?php if (
+    $search !== ''
+    || $keyword !== ''
+    || $category !== ''
+    || $uncategorized
+    || $seasonFilter !== ''
+): ?>
+    <a href="index.php">Effacer les filtres</a>
+<?php endif; ?>
 				</form>
 				<?php if ($recipes === []): ?><p>Aucune recette trouvée.</p><?php else: ?>
 					<div class="recipe-list">
 
-    <?php foreach ($recipes as $item): ?>
+						<?php foreach ($recipes as $item): ?>
 
-        <?php
-        $season = recipeSeasonality(
-            $item,
-            $seasonCatalogue,
-            $currentMonth
-        );
+							<?php
+																				$season = recipeSeasonality(
+																					$item,
+																					$seasonCatalogue,
+																					$currentMonth
+																				);
 
-        $seasonLabels = [
-            'seasonal' => 'Recette de saison',
-            'partial' => 'Partiellement de saison',
-            'out' => 'Hors saison',
-            'unknown' => 'Saisonnalité inconnue'
-        ];
+																				$seasonLabels = [
+																					'seasonal' => 'Recette de saison',
+																					'partial' => 'Partiellement de saison',
+																					'out' => 'Hors saison',
+																					'unknown' => 'Saisonnalité inconnue'
+																				];
 
-        $seasonLabel = $seasonLabels[$season['status']];
-        ?>
+																				$seasonLabel = $seasonLabels[$season['status']];
+							?>
 
-        <a class="recipe-card" href="<?= h(recipeUrl($item['id'])) ?>">
+							<a class="recipe-card" href="<?= h(recipeUrl($item['id'])) ?>">
 
-            <span
-                class="season-indicator season-<?= h($season['status']) ?>"
-                title="<?= h($seasonLabel) ?>"
-                aria-label="<?= h($seasonLabel) ?>"
-            >
-                <span aria-hidden="true">ⓘ</span>
-            </span>
+								<span
+									class="season-indicator season-<?= h($season['status']) ?>"
+									title="<?= h($seasonLabel) ?>"
+									aria-label="<?= h($seasonLabel) ?>">
+									<span aria-hidden="true">ⓘ</span>
+								</span>
 
-            <?php if (imageSource($item) !== ''): ?>
+								<?php if (imageSource($item) !== ''): ?>
 
-                <img
-                    src="<?= h(imageSource($item)) ?>"
-                    alt=""
-                >
+									<img
+										src="<?= h(imageSource($item)) ?>"
+										alt="">
 
-            <?php else: ?>
+								<?php else: ?>
 
-                <span class="placeholder">♨</span>
+									<span class="placeholder">♨</span>
 
-            <?php endif; ?>
+								<?php endif; ?>
 
-            <span class="card-content">
+								<span class="card-content">
 
-                <strong><?= h($item['name']) ?></strong>
+									<strong><?= h($item['name']) ?></strong>
 
-                <small><?= h($item['category']) ?></small>
+									<small><?= h($item['category']) ?></small>
 
-            </span>
+								</span>
 
-        </a>
+							</a>
 
-    <?php endforeach; ?>
+						<?php endforeach; ?>
 
-</div>
+					</div>
 
 
 				<?php endif; ?>
