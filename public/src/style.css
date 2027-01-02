@@ -511,3 +511,109 @@ border-radius: 50%;
 /* Hors saison */ .recipe-body .ingredient-season-out { background: #dc2626; }
 
 /* Inconnu */ .recipe-body .ingredient-season-unknown { background: #9ca3af; }
+
+/* =================================
+   NOTATION DES RECETTES
+================================= */
+
+.recipe-card {
+    position: relative;
+}
+
+/* Note dans la liste */
+
+.recipe-rating {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    z-index: 2;
+
+    background: rgba(255, 255, 255, 0.95);
+    padding: 5px 12px;
+    border-radius: 8px;
+
+    white-space: nowrap;
+}
+
+.rating-stars {
+    color: #e5a000;
+    font-size: 19px;
+    letter-spacing: 2px;
+}
+
+.recipe-rating small {
+    font-size: 11px;
+    color: #555;
+}
+
+/* Note dans la recette */
+
+.recipe-rating-detail {
+    margin: 15px 0 20px;
+    padding: 15px;
+
+    background: #f8f8f8;
+    border-radius: 10px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.rating-average {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.rating-average .rating-stars {
+    font-size: 25px;
+}
+
+.rating-average strong {
+    font-size: 20px;
+}
+
+.rating-average small {
+    color: #666;
+}
+
+/* Formulaire */
+
+.rating-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.rating-form label {
+    font-weight: 600;
+}
+
+.rating-form select {
+    padding: 9px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    background: white;
+}
+
+.rating-form button {
+    cursor: pointer;
+}
+
+@media (max-width: 600px) {
+
+    .rating-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+}

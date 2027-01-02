@@ -22,6 +22,35 @@ CREATE TABLE commentaires (
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE notes_recettes (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    recette_id VARCHAR(64) NOT NULL,
+
+    utilisateur_id BIGINT UNSIGNED NOT NULL,
+
+    note TINYINT UNSIGNED NOT NULL,
+
+    date_creation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    date_modification DATETIME NOT NULL
+        DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    UNIQUE KEY unique_note_utilisateur (
+        recette_id,
+        utilisateur_id
+    ),
+
+    INDEX idx_notes_recette (recette_id),
+
+    CONSTRAINT chk_note_valide
+        CHECK (note BETWEEN 1 AND 5)
+) ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
+
+
 GRANT SELECT, INSERT, UPDATE, DELETE
 ON recette.*
 TO 'recette'@'localhost';

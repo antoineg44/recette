@@ -317,6 +317,8 @@ $sort = field($_GET, 'sort') ?: 'name';
 $seasonFilter = field($_GET, 'season');
 $categories = [];
 $keywords = [];
+$ratingStats = [];
+$userRating = 0;
 
 try {
 	if (!$public) {
@@ -479,6 +481,84 @@ try {
 
 				go(recipeUrl($recetteId));
 			}
+
+		} elseif ($action === 'rate_recipe') {
+
+    $recetteId = field($_POST, 'id');
+
+    $utilisateurId = (int) (
+        $_SESSION['utilisateur_id'] ?? 0
+    );
+
+    $note = filter_var(
+        $_POST['note'] ?? null,
+        FILTER_VALIDATE_INT
+    );
+
+    // Vérification de l'utilisateur.
+    if ($utilisateurId <= 0) {
+        http_response_code(403);
+        throw new RuntimeException(
+            'Vous devez être connecté pour noter une recette.'
+        );
+    }
+
+    // Vérification de la note.
+    if (
+        $note === false
+        || $note === null
+        || $note < 1
+        || $note > 5
+    ) {
+        http_response_code(400);
+        throw new RuntimeException(
+            'La note doit être comprise entre 1 et 5 étoiles.'
+        );
+    }
+
+    // Vérification de l'existence de la recette.
+    $recetteExiste = withRecipes(
+        false,
+        fn(array $items): bool =>
+            findRecipe($items, $recetteId) !== null
+    );
+
+    if (!$recetteExiste) {
+        http_response_code(404);
+        throw new RuntimeException(
+            'Cette recette n’existe plus.'
+        );
+    }
+
+    $pdo = databaseConnexion();
+
+    // Enregistrer ou modifier la note.
+    $statement = $pdo->prepare("
+        INSERT INTO notes_recettes (
+            recette_id,
+            utilisateur_id,
+            note
+        )
+        VALUES (
+            :recette_id,
+            :utilisateur_id,
+            :note
+        )
+        ON DUPLICATE KEY UPDATE
+            note = VALUES(note),
+            date_modification = CURRENT_TIMESTAMP
+    ");
+
+    $statement->execute([
+        ':recette_id' => $recetteId,
+        ':utilisateur_id' => $utilisateurId,
+        ':note' => $note
+    ]);
+
+    $_SESSION['recipe_notice'] = 'Votre note a été enregistrée.';
+
+    go(recipeUrl($recetteId));
+
 		} elseif ($action === 'import') {
 			$view = 'edit';
 			try {
@@ -676,6 +756,63 @@ try {
 
 				$comments = $statement->fetchAll(PDO::FETCH_ASSOC);
 			}
+
+			// Récupération de la notation personnelle.
+$userRating = 0;
+
+$ratingStats = [
+    'average' => 0,
+    'count' => 0
+];
+
+$pdo = databaseConnexion();
+
+// Moyenne générale.
+$statement = $pdo->prepare("
+    SELECT
+        ROUND(AVG(note), 1) AS moyenne,
+        COUNT(*) AS nombre
+    FROM notes_recettes
+    WHERE recette_id = :recette_id
+");
+
+$statement->execute([
+    ':recette_id' => $id
+]);
+
+$row = $statement->fetch(PDO::FETCH_ASSOC);
+
+if ($row) {
+    $ratingStats = [
+        'average' => (float) ($row['moyenne'] ?? 0),
+        'count' => (int) ($row['nombre'] ?? 0)
+    ];
+}
+
+// Note personnelle de l'utilisateur.
+if (!$public) {
+
+    $statement = $pdo->prepare("
+        SELECT note
+        FROM notes_recettes
+        WHERE recette_id = :recette_id
+          AND utilisateur_id = :utilisateur_id
+        LIMIT 1
+    ");
+
+    $statement->execute([
+        ':recette_id' => $id,
+        ':utilisateur_id' => (int) (
+            $_SESSION['utilisateur_id'] ?? 0
+        )
+    ]);
+
+    $userRating = (int) (
+        $statement->fetchColumn() ?: 0
+    );
+}
+
+			
 		} elseif (!in_array($view, ['list', 'edit'], true)) {
 			http_response_code(404);
 			throw new RuntimeException('Page introuvable.');
@@ -755,6 +892,29 @@ if (in_array($seasonFilter, ['seasonal', 'partial', 'unknown'], true)) {
 					$result = strnatcasecmp(value($a, $key), value($b, $key));
 					return str_ends_with($sort, '_desc') ? -$result : $result;
 				});
+
+				// Récupération des moyennes des notes.
+$ratingStats = [];
+
+$pdo = databaseConnexion();
+
+$statement = $pdo->query("
+    SELECT
+        recette_id,
+        ROUND(AVG(note), 1) AS moyenne,
+        COUNT(*) AS nombre
+    FROM notes_recettes
+    GROUP BY recette_id
+");
+
+foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+
+    $ratingStats[$row['recette_id']] = [
+        'average' => (float) $row['moyenne'],
+        'count' => (int) $row['nombre']
+    ];
+}
+
 			}
 		}
 	}
@@ -948,6 +1108,40 @@ if (in_array($seasonFilter, ['seasonal', 'partial', 'unknown'], true)) {
 									<span aria-hidden="true">ⓘ</span>
 								</span>
 
+								<?php
+$rating = $ratingStats[$item['id']] ?? [
+    'average' => 0,
+    'count' => 0
+];
+
+$average = $rating['average'];
+?>
+
+<div class="recipe-rating">
+
+    <?php if ($rating['count'] > 0): ?>
+
+        <span class="rating-stars" aria-label="<?= h((string)$average) ?> sur 5">
+            <?php for ($i = 1; $i <= 5; $i++): ?>
+                <?= $i <= round($average) ? '★' : '☆' ?>
+            <?php endfor; ?>
+        </span>
+
+        <small>
+            <?= h(number_format($average, 1, ',', ' ')) ?>/5
+            (<?= $rating['count'] ?>)
+        </small>
+
+    <?php else: ?>
+
+        <span class="rating-stars">☆☆☆☆☆</span>
+        <small>Non notée</small>
+
+    <?php endif; ?>
+
+</div>
+
+
 								<?php if (imageSource($item) !== ''): ?>
 
 									<img
@@ -1053,6 +1247,94 @@ if (in_array($seasonFilter, ['seasonal', 'partial', 'unknown'], true)) {
 					<?php endif; ?>
 					<div>
 						<h1><?= h($recipe['name']) ?></h1>
+						<div class="recipe-rating-detail">
+
+    <div class="rating-average">
+
+        <span class="rating-stars">
+            <?php
+            for ($i = 1; $i <= 5; $i++) {
+                echo $i <= round($ratingStats['average'])
+                    ? '★'
+                    : '☆';
+            }
+            ?>
+        </span>
+
+        <strong>
+            <?= number_format(
+                $ratingStats['average'],
+                1,
+                ',',
+                ' '
+            ) ?>/5
+        </strong>
+
+        <small>
+            (<?= $ratingStats['count'] ?> avis)
+        </small>
+
+    </div>
+
+    <?php if (!$public): ?>
+
+        <form method="post" class="rating-form">
+
+            <input
+                type="hidden"
+                name="csrf"
+                value="<?= h($_SESSION['recipe_csrf']) ?>">
+
+            <input
+                type="hidden"
+                name="action"
+                value="rate_recipe">
+
+            <input
+                type="hidden"
+                name="id"
+                value="<?= h($recipe['id']) ?>">
+
+            <label for="recipe-rating">
+                <?= $userRating > 0
+                    ? 'Modifier votre note'
+                    : 'Donner votre note' ?>
+            </label>
+
+            <select
+                id="recipe-rating"
+                name="note"
+                required>
+
+                <option value="">Choisir une note</option>
+
+                <?php for ($i = 5; $i >= 1; $i--): ?>
+
+                    <option
+                        value="<?= $i ?>"
+                        <?= $userRating === $i ? 'selected' : '' ?>>
+
+                        <?= str_repeat('★', $i) ?>
+                        (<?= $i ?>/5)
+
+                    </option>
+
+                <?php endfor; ?>
+
+            </select>
+
+            <button type="submit">
+                <?= $userRating > 0
+                    ? 'Modifier ma note'
+                    : 'Noter cette recette' ?>
+            </button>
+
+        </form>
+
+    <?php endif; ?>
+
+</div>
+
 						<?php if ($recipe['category'] !== ''): ?><p><?= h($recipe['category']) ?></p><?php endif; ?>
 						<?php if (value($recipe, 'keywords') !== ''): ?><div class="tags"><?php foreach (array_filter(array_map('trim', explode(',', value($recipe, 'keywords')))) as $tag): ?><span><?= h($tag) ?></span><?php endforeach; ?></div><?php endif; ?>
 						<?php if (value($recipe, 'description') !== ''): ?><p class="multiline"><?= h(value($recipe, 'description')) ?></p><?php endif; ?>
